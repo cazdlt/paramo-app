@@ -15,8 +15,8 @@ class BootReceiver : BroadcastReceiver() {
             
             Log.d(TAG, "Boot completed, checking if monitoring should start")
             
-            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            val isMonitoring = prefs.getBoolean("flutter.is_monitoring", false)
+            val config = MonitorConfig.load(context)
+            val isMonitoring = config.isMonitoring
             
             if (isMonitoring) {
                 Log.d(TAG, "Monitoring was enabled, starting AppMonitorService")

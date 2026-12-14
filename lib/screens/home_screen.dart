@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -88,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await prefs.setString('time_limit_options', json.encode(_timeLimitOptions));
     await prefs.setString('time_expired_message', _timeExpiredMessage);
     await prefs.setBool('is_monitoring', _isMonitoring);
+    await AppMonitorService.syncConfig();
   }
 
   Future<void> _toggleMonitoring() async {
@@ -449,20 +450,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final iconPath = _appNames['${packageName}_icon'];
 
     if (iconPath != null && iconPath.isNotEmpty) {
-      try {
-        final file = File(iconPath);
-        final exists = file.existsSync();
-        if (exists) {
-          return Image.file(
-            file,
-            width: 40,
-            height: 40,
-            errorBuilder: (context, error, stackTrace) {
-              return const Icon(Icons.android, size: 40, color: Colors.green);
-            },
-          );
-        }
-      } catch (_) {}
+      return Image.file(
+        File(iconPath),
+        width: 40,
+        height: 40,
+        cacheWidth: 96,
+        cacheHeight: 96,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) {
+          return const Icon(Icons.android, size: 40, color: Colors.green);
+        },
+      );
     }
 
     return const Icon(Icons.android, size: 40, color: Colors.green);

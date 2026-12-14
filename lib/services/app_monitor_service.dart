@@ -2,9 +2,17 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class LaunchableApp {
+  final String packageName;
+  final String name;
+
+  const LaunchableApp({required this.packageName, required this.name});
+}
+
 class AppMonitorService {
   static const platform = MethodChannel('com.example.extra_mind_time/monitor');
   static bool _isMonitoring = false;
+  static final Map<String, Uint8List?> _iconCache = {};
 
   static Future<bool> startMonitoring() async {
     try {
@@ -25,9 +33,8 @@ class AppMonitorService {
       if (result == true) {
         _isMonitoring = true;
         return true;
-      } else {
-        return false;
       }
+      return false;
     } catch (e) {
       return false;
     }
@@ -37,8 +44,59 @@ class AppMonitorService {
     try {
       await platform.invokeMethod('stopMonitoring');
       _isMonitoring = false;
-    } catch (e) {
-      // Silently handle error
+    } catch (_) {}
+  }
+
+  static Future<void> syncConfig() async {
+    try {
+      await platform.invokeMethod('syncConfig');
+    } catch (_) {}
+  }
+
+  static Future<bool> isAccessibilityEnabled() async {
+    try {
+      return await platform.invokeMethod<bool>('isAccessibilityEnabled') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> openAccessibilitySettings() async {
+    try {
+      await platform.invokeMethod('openAccessibilitySettings');
+    } catch (_) {}
+  }
+
+  static Future<List<LaunchableApp>> getLaunchableApps() async {
+    final rawList = await platform.invokeMethod<List<dynamic>>('getLaunchableApps');
+    if (rawList == null) return [];
+
+    return rawList
+        .whereType<Map<dynamic, dynamic>>()
+        .map(
+          (item) => LaunchableApp(
+            packageName: item['packageName']?.toString() ?? '',
+            name: item['name']?.toString() ?? '',
+          ),
+        )
+        .where((app) => app.packageName.isNotEmpty)
+        .toList();
+  }
+
+  static Future<Uint8List?> getAppIcon(String packageName) async {
+    if (_iconCache.containsKey(packageName)) {
+      return _iconCache[packageName];
+    }
+
+    try {
+      final bytes = await platform.invokeMethod<Uint8List>(
+        'getAppIcon',
+        {'packageName': packageName},
+      );
+      _iconCache[packageName] = bytes;
+      return bytes;
+    } catch (_) {
+      return null;
     }
   }
 

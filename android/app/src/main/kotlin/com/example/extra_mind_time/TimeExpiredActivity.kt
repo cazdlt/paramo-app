@@ -3,10 +3,8 @@ package com.example.extra_mind_time
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -17,6 +15,8 @@ import android.widget.TextView
 
 class TimeExpiredActivity : Activity() {
 
+    private var scaleUpX: ObjectAnimator? = null
+    private var scaleUpY: ObjectAnimator? = null
     private lateinit var messageTextView: TextView
     private lateinit var iconView: TextView
     private var targetPackageName: String? = null
@@ -34,32 +34,19 @@ class TimeExpiredActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
 
-        // Get data from intent
         targetPackageName = intent.getStringExtra("packageName")
         targetAppName = intent.getStringExtra("appName")
-        val message = intent.getStringExtra("message") ?: "Your time is up! How much more time do you need?"
 
-        // Get settings from SharedPreferences
-        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-
-        // Get time limit options
-        val timeLimitOptionsJson = prefs.getString("flutter.time_limit_options", null)
-        timeLimitOptions = if (timeLimitOptionsJson != null) {
-            try {
-                val gson = com.google.gson.Gson()
-                gson.fromJson(timeLimitOptionsJson, Array<Int>::class.java).toList()
-            } catch (e: Exception) {
-                listOf(2, 5, 10)
-            }
+        val fallbackConfig by lazy { MonitorConfig.load(this) }
+        val message = intent.getStringExtra("message") ?: fallbackConfig.timeExpiredMessage
+        timeLimitOptions = intent.getIntArrayExtra("timeLimitOptions")?.toList()
+            ?: fallbackConfig.timeLimitOptions
+        val backgroundColor = if (intent.hasExtra("backgroundColor")) {
+            intent.getIntExtra("backgroundColor", MonitorConfig.DEFAULT_BACKGROUND_COLOR)
         } else {
-            listOf(2, 5, 10)
+            fallbackConfig.backgroundColor
         }
 
-        // Get background color (same as mindful popup)
-        val backgroundColorValue = prefs.getLong("flutter.background_color", -7637753)
-        val backgroundColor = backgroundColorValue.toInt()
-
-        // Create the layout programmatically
         createLayout(message, backgroundColor)
     }
 
@@ -193,32 +180,35 @@ class TimeExpiredActivity : Activity() {
     }
 
     private fun startAnimation() {
-        val scaleUp =
-            ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.2f).apply {
-                duration = 800
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-            }
-        val scaleUpY =
-            ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.2f).apply {
-                duration = 800
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-            }
-        scaleUp.start()
-        scaleUpY.start()
+        scaleUpX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.2f).apply {
+            duration = 800
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+        scaleUpY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.2f).apply {
+            duration = 800
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopAnimations() {
+        scaleUpX?.cancel()
+        scaleUpX = null
+        scaleUpY?.cancel()
+        scaleUpY = null
     }
 
     private fun selectTimeLimit(minutes: Int) {
-        val intent = Intent("com.example.extra_mind_time.TIME_LIMIT_EXTENDED")
-        intent.putExtra("packageName", targetPackageName)
-        intent.putExtra("appName", targetAppName)
-        intent.putExtra("extraMinutes", minutes)
-        sendBroadcast(intent)
+        stopAnimations()
+        AppMonitorService.getInstance()?.onTimeLimitExtended(targetPackageName, targetAppName, minutes)
         finish()
     }
 
     private fun goToHomeScreen() {
+        stopAnimations()
         val homeIntent =
             Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
@@ -228,10 +218,17 @@ class TimeExpiredActivity : Activity() {
         finish()
     }
 
+    override fun onStop() {
+        super.onStop()
+        stopAnimations()
+        if (!isFinishing) {
+            finish()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        val intent = Intent("com.example.extra_mind_time.CLEAR_STUCK_STATE")
-        sendBroadcast(intent)
+        stopAnimations()
     }
 
     override fun onBackPressed() {

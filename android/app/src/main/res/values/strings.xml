@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Detects when you open a monitored app to show your mindful pause screen. Does not read screen content.</string>
+</resources>

@@ -3,9 +3,7 @@ package com.example.extra_mind_time
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
@@ -19,6 +17,9 @@ import android.widget.TextView
 class DelayActivity : Activity() {
 
     private var countDownTimer: CountDownTimer? = null
+    private var scaleUpX: ObjectAnimator? = null
+    private var scaleUpY: ObjectAnimator? = null
+    private var hasNotifiedService = false
     private lateinit var messageTextView: TextView
     private lateinit var timerTextView: TextView
     private lateinit var secondsLabelTextView: TextView
@@ -41,44 +42,31 @@ class DelayActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
 
-        // Get the target package name and app name from intent
         targetPackageName = intent.getStringExtra("packageName")
         targetAppName = intent.getStringExtra("appName")
 
-        // Get settings from SharedPreferences
-        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val hasAllExtras = intent.hasExtra("delaySeconds") &&
+            intent.hasExtra("mindfulMessage") &&
+            intent.hasExtra("backgroundColor") &&
+            intent.hasExtra("timeLimitOptions")
+        val fallbackConfig by lazy { MonitorConfig.load(this) }
 
-        val delaySeconds = prefs.getLong("flutter.delay_seconds", 5L).toInt()
-        val mindfulMessage =
-            prefs.getString(
-                "flutter.mindful_message",
-                "Take a moment to breathe and be present."
-            )
-                ?: "Take a moment to breathe and be present."
-
-        // Get time limit options
-        val timeLimitOptionsJson = prefs.getString("flutter.time_limit_options", null)
-        timeLimitOptions = if (timeLimitOptionsJson != null) {
-            try {
-                val gson = com.google.gson.Gson()
-                gson.fromJson(timeLimitOptionsJson, Array<Int>::class.java).toList()
-            } catch (e: Exception) {
-                listOf(2, 5, 10)
-            }
+        val delaySeconds = if (hasAllExtras) {
+            intent.getIntExtra("delaySeconds", 5)
         } else {
-            listOf(2, 5, 10)
+            fallbackConfig.delaySeconds
+        }
+        val mindfulMessage = intent.getStringExtra("mindfulMessage")
+            ?: fallbackConfig.mindfulMessage
+        timeLimitOptions = intent.getIntArrayExtra("timeLimitOptions")?.toList()
+            ?: fallbackConfig.timeLimitOptions
+        val backgroundColor = if (intent.hasExtra("backgroundColor")) {
+            intent.getIntExtra("backgroundColor", MonitorConfig.DEFAULT_BACKGROUND_COLOR)
+        } else {
+            fallbackConfig.backgroundColor
         }
 
-        // Get background color
-        val backgroundColorValue = prefs.getLong("flutter.background_color", -7637753) // Colors.deepPurple.value
-
-        // Convert to Android color format
-        val backgroundColor = backgroundColorValue.toInt()
-
-        // Create the layout programmatically
         createLayout(mindfulMessage, backgroundColor)
-
-        // Start the countdown
         startCountdown(delaySeconds)
     }
 
@@ -315,20 +303,25 @@ class DelayActivity : Activity() {
     }
 
     private fun startBreathingAnimation() {
-        val scaleUp =
-            ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.1f).apply {
-                duration = 1500
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-            }
-        val scaleUpY =
-            ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.1f).apply {
-                duration = 1500
-                repeatMode = ValueAnimator.REVERSE
-                repeatCount = ValueAnimator.INFINITE
-            }
-        scaleUp.start()
-        scaleUpY.start()
+        scaleUpX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.1f).apply {
+            duration = 1500
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+        scaleUpY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.1f).apply {
+            duration = 1500
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopAnimations() {
+        scaleUpX?.cancel()
+        scaleUpX = null
+        scaleUpY?.cancel()
+        scaleUpY = null
     }
 
     private fun startCountdown(seconds: Int) {
@@ -389,10 +382,8 @@ class DelayActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        // Ensure timer is cancelled and activity is finished when user leaves (Home button, etc.)
-        // so that it starts fresh next time.
-        android.util.Log.d("DelayActivity", "onStop called, cancelling timer and finishing activity")
         countDownTimer?.cancel()
+        stopAnimations()
         notifyDelayScreenFinished(isContinue = false)
         if (!isFinishing) {
             finish()
@@ -402,22 +393,22 @@ class DelayActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         countDownTimer?.cancel()
-        
-        val intent = Intent("com.example.extra_mind_time.CLEAR_STUCK_STATE")
-        sendBroadcast(intent)
+        stopAnimations()
+        if (!hasNotifiedService) {
+            val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)
+            sendBroadcast(intent)
+        }
     }
 
     override fun onBackPressed() {
-        // Prevent back button from closing the delay screen
-        // User must wait for the timer to finish
     }
 
     private fun notifyDelayScreenFinished(isContinue: Boolean = false, timeLimitMinutes: Int = 0) {
-        // Call service directly instead of broadcast
+        if (hasNotifiedService) return
+        hasNotifiedService = true
+
         val service = AppMonitorService.getInstance()
-        android.util.Log.d("DelayActivity", "Getting service instance: $service")
         if (service != null) {
-            android.util.Log.d("DelayActivity", "Calling service.onDelayScreenFinished directly")
             service.onDelayScreenFinished(
                 packageName = targetPackageName,
                 appName = targetAppName,
@@ -425,7 +416,8 @@ class DelayActivity : Activity() {
                 isStayingMindful = !isContinue
             )
         } else {
-            android.util.Log.e("DelayActivity", "Service instance is null, cannot notify service")
+            val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)
+            sendBroadcast(intent)
         }
     }
 }

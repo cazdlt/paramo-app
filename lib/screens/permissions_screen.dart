@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:usage_stats/usage_stats.dart';
+import '../services/app_monitor_service.dart';
 
 class PermissionsScreen extends StatefulWidget {
   final VoidCallback onPermissionsGranted;
@@ -11,8 +11,9 @@ class PermissionsScreen extends StatefulWidget {
   State<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends State<PermissionsScreen> {
-  bool _usageStatsGranted = false;
+class _PermissionsScreenState extends State<PermissionsScreen>
+    with WidgetsBindingObserver {
+  bool _accessibilityGranted = false;
   bool _overlayGranted = false;
   bool _notificationGranted = false;
   bool _exactAlarmGranted = false;
@@ -21,28 +22,44 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkAllPermissions();
   }
 
-  Future<void> _checkAllPermissions() async {
-    setState(() => _isChecking = true);
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-    final usageStats = await UsageStats.checkUsagePermission() ?? false;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkAllPermissions(showLoading: false);
+    }
+  }
+
+  Future<void> _checkAllPermissions({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() => _isChecking = true);
+    }
+
+    final accessibility = await AppMonitorService.isAccessibilityEnabled();
     final overlay = await Permission.systemAlertWindow.isGranted;
     final notification = await Permission.notification.isGranted;
-
-    // Check exact alarm permission (required for Android 12+)
     final exactAlarm = await Permission.scheduleExactAlarm.isGranted;
 
+    if (!mounted) return;
+
     setState(() {
-      _usageStatsGranted = usageStats;
+      _accessibilityGranted = accessibility;
       _overlayGranted = overlay;
       _notificationGranted = notification;
       _exactAlarmGranted = exactAlarm;
       _isChecking = false;
     });
 
-    if (_usageStatsGranted &&
+    if (_accessibilityGranted &&
         _overlayGranted &&
         _notificationGranted &&
         _exactAlarmGranted) {
@@ -50,14 +67,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     }
   }
 
-  Future<void> _requestUsageStatsPermission() async {
+  Future<void> _requestAccessibilityPermission() async {
     try {
-      await UsageStats.grantUsagePermission();
-      await _checkAllPermissions();
+      await AppMonitorService.openAccessibilitySettings();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error requesting permission: $e')),
+          SnackBar(content: Text('Error opening accessibility settings: $e')),
         );
       }
     }
@@ -65,27 +81,25 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
 
   Future<void> _requestExactAlarmPermission() async {
     await Permission.scheduleExactAlarm.request();
-    await _checkAllPermissions();
+    await _checkAllPermissions(showLoading: false);
   }
 
   Future<void> _requestOverlayPermission() async {
     final status = await Permission.systemAlertWindow.request();
     if (status.isGranted) {
-      await _checkAllPermissions();
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Overlay permission is required for the app to work'),
-          ),
-        );
-      }
+      await _checkAllPermissions(showLoading: false);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Overlay permission is required for the app to work'),
+        ),
+      );
     }
   }
 
   Future<void> _requestNotificationPermission() async {
     await Permission.notification.request();
-    await _checkAllPermissions();
+    await _checkAllPermissions(showLoading: false);
   }
 
   @override
@@ -122,12 +136,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   ),
                   const SizedBox(height: 32),
                   _buildPermissionCard(
-                    icon: Icons.insert_chart,
-                    title: 'Usage Stats Access',
+                    icon: Icons.accessibility_new,
+                    title: 'Accessibility Service',
                     description:
-                        'Required to monitor when you open selected apps',
-                    isGranted: _usageStatsGranted,
-                    onRequest: _requestUsageStatsPermission,
+                        'Detects when you open selected apps instantly with zero background polling.',
+                    hint:
+                        'If greyed out on Android 13+, open App Info -> 3-dot menu -> Allow restricted settings.',
+                    isGranted: _accessibilityGranted,
+                    onRequest: _requestAccessibilityPermission,
                   ),
                   const SizedBox(height: 16),
                   _buildPermissionCard(
@@ -156,7 +172,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                     onRequest: _requestExactAlarmPermission,
                   ),
                   const SizedBox(height: 32),
-                  if (_usageStatsGranted &&
+                  if (_accessibilityGranted &&
                       _overlayGranted &&
                       _notificationGranted &&
                       _exactAlarmGranted)
@@ -182,6 +198,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     required IconData icon,
     required String title,
     required String description,
+    String? hint,
     required bool isGranted,
     required VoidCallback onRequest,
   }) {
@@ -220,6 +237,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               description,
               style: const TextStyle(fontSize: 14, color: Colors.grey),
             ),
+            if (hint != null && !isGranted) ...[
+              const SizedBox(height: 6),
+              Text(
+                hint,
+                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+              ),
+            ],
             if (!isGranted) ...[
               const SizedBox(height: 12),
               ElevatedButton(

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:usage_stats/usage_stats.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/app_monitor_service.dart';
 
 // Global navigator key to show delay screen from anywhere
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -50,14 +50,11 @@ class _InitialScreenState extends State<InitialScreen> {
   Future<void> _checkPermissions() async {
     setState(() => _isLoading = true);
 
-    // Check if we have usage stats permission
-    final usageStatsGranted = await UsageStats.checkUsagePermission() ?? false;
-
-    // Check if we have overlay permission
+    final accessibilityGranted = await AppMonitorService.isAccessibilityEnabled();
     final overlayGranted = await Permission.systemAlertWindow.isGranted;
 
     setState(() {
-      _hasPermissions = usageStatsGranted && overlayGranted;
+      _hasPermissions = accessibilityGranted && overlayGranted;
       _isLoading = false;
     });
   }
