@@ -10,7 +10,7 @@ A Flutter + native Kotlin Android app that helps you be more intentional with yo
 - **Time Limits**: Select time limits (2, 5, 10, 15, 20, or 30 minutes) for monitored apps.
 - **Native Countdown Notification**: Persistent low-priority notification uses Android's native chronometer countdown without background polling or per-second notification updates.
 - **Quick Extensions**: Add +1 minute to your time limit directly from the notification.
-- **Customizable UI**: Set background colors and personalized messages for delay and expiration screens.
+- **Customizable UI**: System, Light, and Dark themes; curated mineral pause backgrounds with live preview; and personalized messages for delay and expiration screens.
 - **Smart Session Management**: Pauses your timer when switching to unmonitored apps or turning off the screen, and ends sessions when switching to another monitored app.
 - **Process-Isolated Native Monitoring**: Monitoring runs in a lightweight native `:monitor` process so Android can reclaim the Flutter UI memory when closed.
 
@@ -36,8 +36,9 @@ A Flutter + native Kotlin Android app that helps you be more intentional with yo
 
 ### Prerequisites
 
-- Flutter SDK (^3.9.2)
-- Android SDK (API level 22 or higher)
+- Flutter SDK (3.50.1+ / Dart 3.14.0+)
+- JDK 17
+- Android SDK (API level 24+ runtime, `compileSdk`/`targetSdk` 36)
 - Android device or emulator
 
 ### Setup
@@ -58,21 +59,38 @@ flutter pub get
 flutter run
 ```
 
-Or use the provided script:
+Or use the provided scripts:
 ```bash
 ./scripts/run_app.sh
+```
+
+### Installing on a Physical Phone
+
+Connect your Android phone with USB debugging enabled and run:
+```bash
+./scripts/install_on_phone.sh
+```
+
+Useful flags:
+- `./scripts/install_on_phone.sh --install-only` installs the already-built `app-release.apk` without rebuilding.
+- `./scripts/install_on_phone.sh -s <device_id>` targets a specific `adb` serial when multiple devices are connected.
+
+After starting monitoring, you can verify process isolation, `:monitor` memory footprint, CPU usage, and Accessibility state with:
+```bash
+./scripts/check_phone_perf.sh
 ```
 
 ## Technical Details
 
 ### Architecture
 
-- **Flutter (UI, main process)**: Handles permissions, settings, and app selection, syncing configuration atomically to `monitor_config.json`.
+- **Flutter (UI, main process)**: Uses `package:material_ui/material_ui.dart` for permissions, settings, and app selection, syncing configuration atomically to `monitor_config.json`.
 - **Kotlin (`:monitor` process)**:
   - `AppAccessibilityService`: Event-driven foreground app detection (`TYPE_WINDOW_STATE_CHANGED`, `canRetrieveWindowContent="false"`).
   - `AppMonitorService`: Foreground service (`specialUse`) managing session state, screen-off pause/resume, native chronometer notifications, and `AlarmManager` scheduling.
   - `TimeExpirationReceiver`: `BroadcastReceiver` triggered by `AlarmManager` when a session expires.
-  - `DelayActivity` / `TimeExpiredActivity`: Lightweight native full-screen overlay UIs receiving configuration via Intent extras.
+  - `DelayActivity` / `TimeExpiredActivity` / `PauseScreenStyle`: Lightweight native full-screen overlay UIs with a `Canvas` breathing halo, luminance-aware contrast, and bundled `Plus Jakarta Sans` typography, receiving configuration via Intent extras.
+- **Release Optimization**: Release APKs are built with R8 code minification and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`).
 
 ## License
 
@@ -80,4 +98,4 @@ This project is open source and available under the MIT License.
 
 ---
 
-**Note**: This app is designed for Android and requires minimum API level 22 (Android 5.1).
+**Note**: This app is designed for Android and requires minimum API level 24 (Android 7.0).

@@ -22,7 +22,8 @@ data class SessionData(
     var appName: String,
     var isPaused: Boolean = false,
     var remainingMillisWhenPaused: Long = 0L,
-    var pausedByScreenOff: Boolean = false
+    var pausedByScreenOff: Boolean = false,
+    var activeSegmentStartMillis: Long = 0L
 )
 
 class AppMonitorService : Service() {
@@ -217,12 +218,29 @@ class AppMonitorService : Service() {
     }
 
     private fun stopMonitoring() {
+        timeLimitedSession?.let { flushSessionUsage(it, System.currentTimeMillis()) }
         isMonitoringActive = false
         isDelayScreenActive = false
         currentDelayPackage = null
         timeLimitedSession = null
         cancelExpirationAlarm()
         AppAccessibilityService.resetLastForegroundPackage()
+    }
+
+    private fun flushSessionUsage(session: SessionData, now: Long) {
+        if (!session.isPaused && session.activeSegmentStartMillis > 0L) {
+            val elapsed = (now - session.activeSegmentStartMillis).coerceAtLeast(0L)
+            session.activeSegmentStartMillis = 0L
+            if (elapsed > 0L) {
+                StatsDatabase.getInstance(this).recordEventAsync(
+                    packageName = session.packageName,
+                    appName = session.appName,
+                    eventType = StatsDatabase.EVENT_SESSION_USAGE,
+                    durationMs = elapsed,
+                    timestamp = now
+                )
+            }
+        }
     }
 
     fun onForegroundAppChanged(packageName: String) {
@@ -245,15 +263,18 @@ class AppMonitorService : Service() {
                         currentSession.isPaused = false
                         currentSession.pausedByScreenOff = false
                         currentSession.remainingMillisWhenPaused = 0L
+                        currentSession.activeSegmentStartMillis = now
                         scheduleExpirationAlarm(currentSession.expiresAtMillis)
                         updateNotification()
                     }
                 }
             } else if (config.selectedApps.contains(packageName)) {
+                flushSessionUsage(currentSession, now)
                 timeLimitedSession = null
                 cancelExpirationAlarm()
                 updateNotification()
             } else if (!currentSession.isPaused) {
+                flushSessionUsage(currentSession, now)
                 currentSession.remainingMillisWhenPaused =
                     (currentSession.expiresAtMillis - now).coerceAtLeast(0L)
                 currentSession.isPaused = true
@@ -382,18 +403,40 @@ class AppMonitorService : Service() {
         packageName: String?,
         appName: String?,
         timeLimitMinutes: Int,
-        isStayingMindful: Boolean
+        isStayingMindful: Boolean,
+        pauseDurationMs: Long = 0L
     ) {
         isDelayScreenActive = false
         currentDelayPackage = null
 
-        if (!isStayingMindful && packageName != null && timeLimitMinutes > 0) {
-            val resolvedName = appName ?: config.appNames[packageName] ?: packageName
-            val expiresAt = System.currentTimeMillis() + timeLimitMinutes * 60_000L
+        val now = System.currentTimeMillis()
+        if (packageName == null) {
+            return
+        }
+        val resolvedName = appName ?: config.appNames[packageName] ?: packageName
+
+        if (isStayingMindful) {
+            StatsDatabase.getInstance(this).recordEventAsync(
+                packageName = packageName,
+                appName = resolvedName,
+                eventType = StatsDatabase.EVENT_PAUSE_AVOIDED,
+                durationMs = pauseDurationMs,
+                timestamp = now
+            )
+        } else if (timeLimitMinutes > 0) {
+            StatsDatabase.getInstance(this).recordEventAsync(
+                packageName = packageName,
+                appName = resolvedName,
+                eventType = StatsDatabase.EVENT_PAUSE_CONTINUED,
+                durationMs = pauseDurationMs,
+                timestamp = now
+            )
+            val expiresAt = now + timeLimitMinutes * 60_000L
             timeLimitedSession = SessionData(
                 expiresAtMillis = expiresAt,
                 packageName = packageName,
-                appName = resolvedName
+                appName = resolvedName,
+                activeSegmentStartMillis = now
             )
             scheduleExpirationAlarm(expiresAt)
             updateNotification()
@@ -405,22 +448,43 @@ class AppMonitorService : Service() {
         if (session.isPaused) {
             return
         }
+        flushSessionUsage(session, System.currentTimeMillis())
         timeLimitedSession = null
         cancelExpirationAlarm()
         updateNotification()
         showTimeExpiredScreen(session)
     }
 
+    fun onTimeExpiredClosed(packageName: String?, appName: String?) {
+        if (packageName == null) {
+            return
+        }
+        val resolvedName = appName ?: config.appNames[packageName] ?: packageName
+        StatsDatabase.getInstance(this).recordEventAsync(
+            packageName = packageName,
+            appName = resolvedName,
+            eventType = StatsDatabase.EVENT_LIMIT_RESPECTED
+        )
+    }
+
     fun onTimeLimitExtended(packageName: String?, appName: String?, extraMinutes: Int) {
         if (packageName == null || extraMinutes <= 0) {
             return
         }
+        val now = System.currentTimeMillis()
         val resolvedName = appName ?: config.appNames[packageName] ?: packageName
-        val expiresAt = System.currentTimeMillis() + extraMinutes * 60_000L
+        StatsDatabase.getInstance(this).recordEventAsync(
+            packageName = packageName,
+            appName = resolvedName,
+            eventType = StatsDatabase.EVENT_LIMIT_EXTENDED,
+            timestamp = now
+        )
+        val expiresAt = now + extraMinutes * 60_000L
         timeLimitedSession = SessionData(
             expiresAtMillis = expiresAt,
             packageName = packageName,
-            appName = resolvedName
+            appName = resolvedName,
+            activeSegmentStartMillis = now
         )
         scheduleExpirationAlarm(expiresAt)
         updateNotification()
@@ -430,6 +494,7 @@ class AppMonitorService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        timeLimitedSession?.let { flushSessionUsage(it, System.currentTimeMillis()) }
         instance = null
         cancelExpirationAlarm()
         unregisterReceivers()
@@ -445,6 +510,11 @@ class AppMonitorService : Service() {
 
                 ACTION_EXTEND_TIME -> {
                     val session = timeLimitedSession ?: return
+                    StatsDatabase.getInstance(this@AppMonitorService).recordEventAsync(
+                        packageName = session.packageName,
+                        appName = session.appName,
+                        eventType = StatsDatabase.EVENT_LIMIT_EXTENDED
+                    )
                     if (session.isPaused) {
                         session.remainingMillisWhenPaused += 60_000L
                     } else {
@@ -465,6 +535,7 @@ class AppMonitorService : Service() {
                     AppAccessibilityService.resetLastForegroundPackage()
                     val session = timeLimitedSession ?: return
                     if (!session.isPaused) {
+                        flushSessionUsage(session, now)
                         session.remainingMillisWhenPaused =
                             (session.expiresAtMillis - now).coerceAtLeast(0L)
                         session.isPaused = true
@@ -486,6 +557,7 @@ class AppMonitorService : Service() {
                             session.isPaused = false
                             session.pausedByScreenOff = false
                             session.remainingMillisWhenPaused = 0L
+                            session.activeSegmentStartMillis = now
                             scheduleExpirationAlarm(session.expiresAtMillis)
                             updateNotification()
                         }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/stats_models.dart';
 
 class LaunchableApp {
   final String packageName;
@@ -97,6 +98,27 @@ class AppMonitorService {
       return bytes;
     } catch (_) {
       return null;
+    }
+  }
+
+  static Future<MindfulStats> getStats(StatsRange range) async {
+    try {
+      final raw = await platform.invokeMethod<Map<dynamic, dynamic>>(
+        'getStats',
+        {'sinceMillis': range.sinceMillis()},
+      );
+      if (raw == null) return const MindfulStats();
+      return MindfulStats.fromMap(raw);
+    } catch (_) {
+      return const MindfulStats();
+    }
+  }
+
+  static Future<bool> resetStats() async {
+    try {
+      return await platform.invokeMethod<bool>('resetStats') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -25,7 +25,7 @@ data class MonitorConfig(
         const val DEFAULT_MINDFUL_MESSAGE = "Take a moment to breathe and be present."
         const val DEFAULT_TIME_EXPIRED_MESSAGE =
             "Your mindful time is complete. How much more time would you like?"
-        const val DEFAULT_BACKGROUND_COLOR = -7637753
+        const val DEFAULT_BACKGROUND_COLOR = 0xFF1E2E27.toInt()
         val DEFAULT_TIME_LIMIT_OPTIONS = listOf(2, 5, 10)
 
         fun save(context: Context, config: MonitorConfig) {

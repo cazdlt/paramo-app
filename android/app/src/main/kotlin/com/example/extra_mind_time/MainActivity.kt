@@ -93,6 +93,15 @@ class MainActivity : FlutterActivity() {
                     loadAppIcon(pkg, result)
                 }
 
+                "getStats" -> {
+                    val sinceMillis = call.argument<Number>("sinceMillis")?.toLong() ?: 0L
+                    loadStats(sinceMillis, result)
+                }
+
+                "resetStats" -> {
+                    resetStats(result)
+                }
+
                 else -> {
                     result.notImplemented()
                 }
@@ -157,6 +166,30 @@ class MainActivity : FlutterActivity() {
                 mainHandler.post { result.success(bytes) }
             } catch (e: Exception) {
                 mainHandler.post { result.success(null) }
+            }
+        }
+    }
+
+    private fun loadStats(sinceMillis: Long, result: MethodChannel.Result) {
+        executor.execute {
+            try {
+                val data = StatsDatabase.getInstance(this).queryStats(sinceMillis)
+                mainHandler.post { result.success(data) }
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Failed to load stats: ${e.message}")
+                mainHandler.post { result.error("STATS_ERROR", e.message, null) }
+            }
+        }
+    }
+
+    private fun resetStats(result: MethodChannel.Result) {
+        executor.execute {
+            try {
+                StatsDatabase.getInstance(this).clearAll()
+                mainHandler.post { result.success(true) }
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Failed to reset stats: ${e.message}")
+                mainHandler.post { result.error("STATS_ERROR", e.message, null) }
             }
         }
     }

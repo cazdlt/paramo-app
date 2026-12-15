@@ -1,10 +1,13 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/stats_models.dart';
+import '../services/app_monitor_service.dart';
+import '../theme/app_theme.dart';
 import 'app_selection_screen.dart';
 import 'settings_screen.dart';
-import '../services/app_monitor_service.dart';
+import 'stats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,22 +16,44 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> _selectedApps = [];
   Map<String, String> _appNames = {};
   int _delaySeconds = 5;
   String _mindfulMessage = "Take a moment to breathe and be present.";
-  Color _backgroundColor = Colors.deepPurple;
+  Color _backgroundColor = AppTheme.defaultPauseColor;
   List<int> _timeLimitOptions = [2, 5, 10];
   String _timeExpiredMessage =
       "Your mindful time is complete. How much more time would you like?";
   bool _isMonitoring = false;
   bool _isLoading = true;
+  MindfulStats _todayStats = const MindfulStats();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSettings();
+    _loadTodayStats();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadTodayStats();
+    }
+  }
+
+  Future<void> _loadTodayStats() async {
+    final stats = await AppMonitorService.getStats(StatsRange.today);
+    if (!mounted) return;
+    setState(() => _todayStats = stats);
   }
 
   Future<void> _loadSettings() async {
@@ -51,7 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
         prefs.getString('mindful_message') ??
         "Take a moment to breathe and be present.";
     final backgroundColorValue =
-        prefs.getInt('background_color') ?? Colors.deepPurple.toARGB32();
+        prefs.getInt('background_color') ??
+        AppTheme.defaultPauseColor.toARGB32();
     final timeLimitOptionsJson = prefs.getString('time_limit_options');
     final timeLimitOptions = timeLimitOptionsJson != null
         ? List<int>.from(json.decode(timeLimitOptionsJson))
@@ -95,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_selectedApps.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select apps to monitor first')),
+          const SnackBar(content: Text('Select at least one app first')),
         );
       }
       return;
@@ -119,31 +145,26 @@ class _HomeScreenState extends State<HomeScreen> {
       final success = await AppMonitorService.startMonitoring();
       if (!success && mounted) {
         setState(() => _isMonitoring = false);
+        await _saveSettings();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Failed to start monitoring. Check permissions and try again.',
+              'Could not start monitoring. Check permissions and try again.',
             ),
-            backgroundColor: Colors.red,
           ),
         );
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Monitoring started!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Mindful pause active')));
       }
     } else {
       await AppMonitorService.stopMonitoring();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Monitoring stopped'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Mindful pause paused')));
       }
     }
   }
@@ -192,252 +213,425 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       await _saveSettings();
     }
+    await _loadTodayStats();
+  }
+
+  Future<void> _navigateToStats() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StatsScreen(appNames: _appNames),
+      ),
+    );
+    await _loadTodayStats();
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = MistPalette.of(context);
+
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: p.accent),
+          ),
+        ),
+      );
     }
+
+    final appCount = _selectedApps.length;
+    final statusSubtitle = _isMonitoring
+        ? 'Watching $appCount ${appCount == 1 ? 'app' : 'apps'} quietly'
+        : appCount == 0
+        ? 'Choose apps to add a calm pause before opening'
+        : 'Ready for $appCount ${appCount == 1 ? 'app' : 'apps'}';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Extra Mind Time'),
-        centerTitle: true,
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Padding(
+          padding: EdgeInsets.only(left: 4),
+          child: Text('Extra Mind Time'),
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: _navigateToSettings,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton(
+              onPressed: _navigateToSettings,
+              style: TextButton.styleFrom(
+                backgroundColor: p.surfaceMuted,
+                foregroundColor: p.inkSecondary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: const StadiumBorder(),
+              ),
+              child: const Text('Settings'),
+            ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Monitoring Status Card
-            Card(
-              color: _isMonitoring ? Colors.green[50] : Colors.grey[100],
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildStatusCard(p, statusSubtitle),
+              const SizedBox(height: 28),
+              _buildSectionHeader(
+                p,
+                title: 'Today',
+                actionLabel: 'Stats',
+                onAction: _navigateToStats,
+              ),
+              const SizedBox(height: 12),
+              _buildTodayStatsCard(p),
+              const SizedBox(height: 28),
+              _buildSectionHeader(
+                p,
+                title: 'Monitored apps',
+                actionLabel: _selectedApps.isEmpty ? 'Add' : 'Edit',
+                onAction: _navigateToAppSelection,
+              ),
+              const SizedBox(height: 12),
+              _buildSelectedAppsSection(p),
+              const SizedBox(height: 28),
+              _buildSectionHeader(
+                p,
+                title: 'Your pause',
+                actionLabel: 'Adjust',
+                onAction: _navigateToSettings,
+              ),
+              const SizedBox(height: 12),
+              _buildPauseSummaryCard(p),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusCard(MistPalette p, String subtitle) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: p.surfaceMuted,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 280),
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.3, -0.3),
+                    colors: _isMonitoring
+                        ? [p.accentSoft, p.statusActive]
+                        : [p.divider, p.statusIdle],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      _isMonitoring ? Icons.visibility : Icons.visibility_off,
-                      size: 60,
-                      color: _isMonitoring ? Colors.green : Colors.grey,
-                    ),
-                    const SizedBox(height: 16),
                     Text(
-                      _isMonitoring
-                          ? 'Monitoring Active'
-                          : 'Monitoring Inactive',
+                      _isMonitoring ? 'Pause active' : 'Pause off',
                       style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: _isMonitoring
-                            ? Colors.green[700]
-                            : Colors.grey[700],
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                        color: p.ink,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 2),
                     Text(
-                      _isMonitoring
-                          ? 'Watching for selected apps'
-                          : 'Tap the button below to start',
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: _selectedApps.isEmpty
-                          ? null
-                          : _toggleMonitoring,
-                      icon: Icon(_isMonitoring ? Icons.stop : Icons.play_arrow),
-                      label: Text(
-                        _isMonitoring ? 'Stop Monitoring' : 'Start Monitoring',
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
-                        ),
-                        backgroundColor: _isMonitoring
-                            ? Colors.red
-                            : Colors.green,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                    if (_selectedApps.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          'Select apps first to start monitoring',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.orange,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Selected Apps Card
-            Card(
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.apps, color: Colors.deepPurple),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Selected Apps',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: _navigateToAppSelection,
-                          icon: const Icon(Icons.edit, size: 18),
-                          label: const Text('Edit'),
-                        ),
-                      ],
-                    ),
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    _selectedApps.isEmpty
-                        ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.info_outline,
-                                    size: 48,
-                                    color: Colors.grey,
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'No apps selected yet',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Tap "Edit" to select apps to monitor',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : Column(
-                            children: _selectedApps
-                                .map(
-                                  (packageName) => ListTile(
-                                    leading: _buildAppIcon(packageName),
-                                    title: Text(
-                                      _appNames[packageName] ?? packageName,
-                                      style: const TextStyle(fontSize: 14),
-                                    ),
-                                    subtitle: Text(
-                                      packageName,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                    dense: true,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Current Settings Card
-            Card(
-              elevation: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.tune, color: Colors.deepPurple),
-                        SizedBox(width: 12),
-                        Text(
-                          'Current Settings',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    ListTile(
-                      leading: const Icon(Icons.timer, color: Colors.blue),
-                      title: const Text('Delay Duration'),
-                      subtitle: Text('$_delaySeconds seconds'),
-                      dense: true,
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.message, color: Colors.purple),
-                      title: const Text('Mindful Message'),
-                      subtitle: Text(
-                        _mindfulMessage,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      dense: true,
+                      subtitle,
+                      style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
                     ),
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (_isMonitoring)
+            OutlinedButton(
+              onPressed: _toggleMonitoring,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: p.surface,
+                foregroundColor: p.ink,
+                side: BorderSide(color: p.divider, width: 1),
+              ),
+              child: const Text('Pause monitoring'),
+            )
+          else
+            FilledButton(
+              onPressed: _selectedApps.isEmpty ? null : _toggleMonitoring,
+              child: const Text('Start monitoring'),
             ),
-            const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
 
-            // Info Card
-            Card(
-              color: Colors.blue[50],
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  children: [
-                    Icon(Icons.lightbulb, color: Colors.blue[700]),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'When you open a selected app, you\'ll see a mindful delay screen to help you be more intentional.',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ),
-                  ],
+  Widget _buildSectionHeader(
+    MistPalette p, {
+    required String title,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: p.inkSecondary,
+            ),
+          ),
+          GestureDetector(
+            onTap: onAction,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+              child: Text(
+                actionLabel,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: p.accent,
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedAppsSection(MistPalette p) {
+    if (_selectedApps.isEmpty) {
+      return InkWell(
+        onTap: _navigateToAppSelection,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: p.divider),
+          ),
+          child: Column(
+            children: [
+              Icon(Icons.apps_rounded, size: 28, color: p.inkTertiary),
+              const SizedBox(height: 10),
+              Text(
+                'No apps selected yet',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: p.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tap here to choose the apps you want a moment before opening.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: _selectedApps.map((packageName) {
+        final name = _appNames[packageName] ?? packageName;
+        return Container(
+          padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildAppIcon(packageName, p),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  name,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: p.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildTodayStatsCard(MistPalette p) {
+    final brakePercent = (_todayStats.brakeRate * 100).round();
+    final avoidedSub = _todayStats.totalAttempts == 0
+        ? 'No attempts yet'
+        : '$brakePercent% of ${_todayStats.totalAttempts}';
+
+    return InkWell(
+      onTap: _navigateToStats,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Entries avoided',
+                    style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_todayStats.avoidedCount}',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
+                      color: p.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    avoidedSub,
+                    style: TextStyle(fontSize: 12, color: p.inkTertiary),
+                  ),
+                ],
+              ),
+            ),
+            Container(width: 1, height: 48, color: p.divider),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mindful time',
+                    style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    MindfulStats.formatDuration(_todayStats.mindfulPauseMs),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.4,
+                      color: p.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'In pauses today',
+                    style: TextStyle(fontSize: 12, color: p.inkTertiary),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: p.inkTertiary, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPauseSummaryCard(MistPalette p) {
+    final limitsLabel = _timeLimitOptions.isEmpty
+        ? 'No limits'
+        : '${_timeLimitOptions.join(', ')} min';
+
+    return InkWell(
+      onTap: _navigateToSettings,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: _backgroundColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: p.divider, width: 1),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '$_delaySeconds ${_delaySeconds == 1 ? 'second' : 'seconds'} pause',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: p.ink,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  limitsLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: p.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '"$_mindfulMessage"',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.45,
+                color: p.inkSecondary,
               ),
             ),
           ],
@@ -446,23 +640,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildAppIcon(String packageName) {
+  Widget _buildAppIcon(String packageName, MistPalette p) {
     final iconPath = _appNames['${packageName}_icon'];
 
     if (iconPath != null && iconPath.isNotEmpty) {
-      return Image.file(
-        File(iconPath),
-        width: 40,
-        height: 40,
-        cacheWidth: 96,
-        cacheHeight: 96,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) {
-          return const Icon(Icons.android, size: 40, color: Colors.green);
-        },
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          File(iconPath),
+          width: 28,
+          height: 28,
+          cacheWidth: 96,
+          cacheHeight: 96,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) {
+            return _fallbackIcon(p);
+          },
+        ),
       );
     }
 
-    return const Icon(Icons.android, size: 40, color: Colors.green);
+    return _fallbackIcon(p);
+  }
+
+  Widget _fallbackIcon(MistPalette p) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: p.surfaceMuted,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(Icons.apps_rounded, size: 16, color: p.inkSecondary),
+    );
   }
 }

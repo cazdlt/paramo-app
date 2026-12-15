@@ -1,32 +1,27 @@
 package com.example.extra_mind_time
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.ProgressBar
+import android.widget.Space
 import android.widget.TextView
 
 class DelayActivity : Activity() {
 
     private var countDownTimer: CountDownTimer? = null
-    private var scaleUpX: ObjectAnimator? = null
-    private var scaleUpY: ObjectAnimator? = null
     private var hasNotifiedService = false
-    private lateinit var messageTextView: TextView
-    private lateinit var timerTextView: TextView
-    private lateinit var secondsLabelTextView: TextView
-    private lateinit var progressBar: ProgressBar
-    private lateinit var iconView: TextView
-    private lateinit var closeButton: Button
-    private lateinit var timeLimitButtonsLayout: LinearLayout
+    private var delayStartMillis: Long = 0L
+    private lateinit var haloView: BreathingHaloView
+    private lateinit var hintTextView: TextView
+    private lateinit var timeLimitContainer: LinearLayout
+    private lateinit var timeLimitButtonsRow: LinearLayout
     private var targetPackageName: String? = null
     private var targetAppName: String? = null
     private var timeLimitOptions: List<Int> = emptyList()
@@ -34,7 +29,6 @@ class DelayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Make the activity full screen
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -42,6 +36,7 @@ class DelayActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
 
+        delayStartMillis = System.currentTimeMillis()
         targetPackageName = intent.getStringExtra("packageName")
         targetAppName = intent.getStringExtra("appName")
 
@@ -66,315 +61,238 @@ class DelayActivity : Activity() {
             fallbackConfig.backgroundColor
         }
 
-        createLayout(mindfulMessage, backgroundColor)
+        createLayout(mindfulMessage, backgroundColor, delaySeconds)
         startCountdown(delaySeconds)
     }
 
-    private fun createLayout(message: String, backgroundColor: Int) {
-        // Set activity background first
-        try {
-            this.window.decorView.setBackgroundColor(backgroundColor)
-        } catch (e: Exception) {
-            this.window.decorView.setBackgroundColor(-16711936) // Green fallback
+    private fun createLayout(message: String, backgroundColor: Int, delaySeconds: Int) {
+        val palette = PauseScreenStyle.paletteFor(backgroundColor)
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        val bgDrawable = PauseScreenStyle.radialBackground(palette, screenHeight * 0.72f)
+        val pillRadius = PauseScreenStyle.dp(this, 999f).toFloat()
+
+        window.decorView.setBackgroundColor(palette.background)
+
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+            background = bgDrawable
+            gravity = Gravity.CENTER_HORIZONTAL
         }
+        PauseScreenStyle.applySystemBarPadding(
+            rootLayout,
+            horizontalDp = 28f,
+            topDp = 24f,
+            bottomDp = 44f
+        )
 
-        // Create root layout
-        val rootLayout =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT
-                    )
-                setPadding(64, 64, 64, 64)
-
-                setBackgroundColor(backgroundColor)
-                background = android.graphics.drawable.ColorDrawable(backgroundColor)
-                gravity = android.view.Gravity.CENTER
+        val contextLabel = TextView(this).apply {
+            text = if (!targetAppName.isNullOrBlank()) {
+                "Before opening $targetAppName"
+            } else {
+                "Mindful pause"
             }
+            textSize = 14f
+            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            setTextColor(palette.foregroundMuted)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        rootLayout.addView(contextLabel)
 
-        // Icon (breathing indicator)
-        iconView =
-            TextView(this).apply {
-                text = "🧘"
-                textSize = 80f
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply { bottomMargin = 48 }
-            }
-        rootLayout.addView(iconView)
+        rootLayout.addView(Space(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 0.9f)
+        })
 
-        // Mindful message
-        messageTextView =
-            TextView(this).apply {
-                text = message
-                textSize = 24f
-                setTextColor(0xFFFFFFFF.toInt())
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply { bottomMargin = 64 }
-                alpha = 0.95f
+        val haloSize = PauseScreenStyle.dp(this, 144f)
+        haloView = BreathingHaloView(this, palette.foreground, showProgressArc = true).apply {
+            layoutParams = LinearLayout.LayoutParams(haloSize, haloSize).apply {
+                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 28f)
             }
+            setLabel(delaySeconds.toString(), 36f)
+        }
+        rootLayout.addView(haloView)
+
+        val messageTextView = TextView(this).apply {
+            text = message
+            textSize = 21f
+            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            setLineSpacing(0f, 1.32f)
+            setTextColor(palette.foreground)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 12f)
+            }
+        }
         rootLayout.addView(messageTextView)
 
-        // Progress bar
-        progressBar =
-            ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                layoutParams = LinearLayout.LayoutParams(320, 320)
-                max = 100
-                progress = 100
-                indeterminateDrawable?.setTint(0xFFFFFFFF.toInt())
-                progressDrawable?.setTint(0xFFFFFFFF.toInt())
-            }
+        hintTextView = TextView(this).apply {
+            text = "Take a slow breath"
+            textSize = 14f
+            typeface = PauseScreenStyle.font(this@DelayActivity, 400)
+            setTextColor(palette.foregroundMuted)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        rootLayout.addView(hintTextView)
 
-        // Create a circular progress container
-        val progressContainer =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply { bottomMargin = 64 }
-                gravity = android.view.Gravity.CENTER
-            }
+        rootLayout.addView(Space(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 0.85f)
+        })
 
-        // Timer text (countdown number)
-        timerTextView =
-            TextView(this).apply {
-                text = "5"
-                textSize = 64f
-                setTextColor(0xFFFFFFFF.toInt())
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                setPadding(0, 100, 0, 0)
+        val stayButton = Button(this).apply {
+            text = "Stay mindful"
+            isAllCaps = false
+            textSize = 15.5f
+            typeface = PauseScreenStyle.font(this@DelayActivity, 600)
+            setTextColor(palette.primaryButtonFg)
+            stateListAnimator = null
+            background = PauseScreenStyle.pillDrawable(
+                fillColor = palette.primaryButtonBg,
+                rippleColor = palette.rippleColor,
+                radiusPx = pillRadius
+            )
+            val vPad = PauseScreenStyle.dp(this@DelayActivity, 15f)
+            setPadding(0, vPad, 0, vPad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 14f)
             }
-        progressContainer.addView(timerTextView)
-
-        // Seconds label
-        secondsLabelTextView =
-            TextView(this).apply {
-                text = "seconds"
-                textSize = 16f
-                setTextColor(0xCCFFFFFF.toInt())
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
+            setOnClickListener {
+                countDownTimer?.cancel()
+                goToHomeScreen()
             }
-        progressContainer.addView(secondsLabelTextView)
+        }
+        rootLayout.addView(stayButton)
 
-        rootLayout.addView(progressContainer)
-
-        // Info text
-        val infoTextView =
-            TextView(this).apply {
-                text = "Take a deep breath"
-                textSize = 14f
-                setTextColor(0xB3FFFFFF.toInt())
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-            }
-        rootLayout.addView(infoTextView)
-
-        // Buttons container
-        val buttonsLayout =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply {
-                            topMargin = 48
-                            leftMargin = 32
-                            rightMargin = 32
-                        }
-                gravity = Gravity.CENTER
-            }
-
-        // Stay Mindful button
-        closeButton =
-            Button(this).apply {
-                text = "🙏 Stay Mindful"
-                textSize = 16f
-                setTextColor(0xFFFFFFFF.toInt())
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = 12 }
-                setBackgroundColor(0x88000000.toInt())
-                setPadding(24, 24, 24, 24)
-                setOnClickListener {
-                    countDownTimer?.cancel()
-                    goToHomeScreen()
-                }
-            }
-        buttonsLayout.addView(closeButton)
-
-        // Time limit buttons container
-        timeLimitButtonsLayout =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                gravity = Gravity.CENTER
-                visibility = android.view.View.GONE
-            }
+        timeLimitContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            visibility = View.INVISIBLE
+            alpha = 0f
+        }
 
         val timeLimitLabel = TextView(this).apply {
             text = "How much time do you need?"
-            textSize = 16f
-            setTextColor(0xCCFFFFFF.toInt())
-            gravity = android.view.Gravity.CENTER
-            layoutParams =
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 12 }
+            textSize = 13.5f
+            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            setTextColor(palette.foregroundMuted)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 10f)
+            }
         }
-        timeLimitButtonsLayout.addView(timeLimitLabel)
+        timeLimitContainer.addView(timeLimitLabel)
 
-        // Create time limit option buttons
-        for (minutes in timeLimitOptions) {
-            val timeLimitButton =
-                Button(this).apply {
-                    text = "$minutes ${if (minutes == 1) "minute" else "minutes"}"
-                    textSize = 16f
-                    setTextColor(0xFF4A148C.toInt())
-                    layoutParams =
-                        LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = 8 }
-                    setBackgroundColor(0xAAFFFFFF.toInt())
-                    setPadding(24, 20, 24, 20)
-                    isEnabled = false
-                    alpha = 0.5f
-                    setOnClickListener {
-                        selectTimeLimit(minutes)
-                    }
+        timeLimitButtonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            gravity = Gravity.CENTER
+        }
+
+        val gap = PauseScreenStyle.dp(this, 8f)
+        val strokeWidth = PauseScreenStyle.dp(this, 1f)
+        for ((index, minutes) in timeLimitOptions.withIndex()) {
+            val button = Button(this).apply {
+                text = "$minutes min"
+                isAllCaps = false
+                textSize = 14f
+                typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+                setTextColor(palette.foreground)
+                stateListAnimator = null
+                background = PauseScreenStyle.pillDrawable(
+                    fillColor = palette.secondaryButtonBg,
+                    rippleColor = palette.rippleColor,
+                    radiusPx = pillRadius,
+                    strokeColor = palette.secondaryButtonStroke,
+                    strokeWidthPx = strokeWidth
+                )
+                val vPad = PauseScreenStyle.dp(this@DelayActivity, 13f)
+                setPadding(0, vPad, 0, vPad)
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    if (index > 0) marginStart = gap
                 }
-            timeLimitButtonsLayout.addView(timeLimitButton)
+                isEnabled = false
+                setOnClickListener {
+                    selectTimeLimit(minutes)
+                }
+            }
+            timeLimitButtonsRow.addView(button)
         }
 
-        buttonsLayout.addView(timeLimitButtonsLayout)
-
-        rootLayout.addView(buttonsLayout)
+        timeLimitContainer.addView(timeLimitButtonsRow)
+        rootLayout.addView(timeLimitContainer)
 
         setContentView(rootLayout)
-
-        // Try setting background after setContentView as well
-        try {
-            window.decorView.setBackgroundColor(backgroundColor)
-            rootLayout.setBackgroundColor(backgroundColor)
-        } catch (e: Exception) {
-            window.decorView.setBackgroundColor(android.graphics.Color.GREEN)
-            rootLayout.setBackgroundColor(android.graphics.Color.GREEN)
-        }
-
-        // Start breathing animation
-        startBreathingAnimation()
-    }
-
-    private fun startBreathingAnimation() {
-        scaleUpX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.1f).apply {
-            duration = 1500
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
-        scaleUpY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.1f).apply {
-            duration = 1500
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
-    }
-
-    private fun stopAnimations() {
-        scaleUpX?.cancel()
-        scaleUpX = null
-        scaleUpY?.cancel()
-        scaleUpY = null
+        haloView.startBreathing()
     }
 
     private fun startCountdown(seconds: Int) {
         val totalMillis = seconds * 1000L
 
-        countDownTimer =
-            object : CountDownTimer(totalMillis, 1000) {
-                override fun onTick(millisUntilFinished: Long) {
-                    val secondsRemaining = (millisUntilFinished / 1000).toInt() + 1
-                    timerTextView.text = secondsRemaining.toString()
-                    secondsLabelTextView.text =
-                        if (secondsRemaining == 1) "second" else "seconds"
+        countDownTimer = object : CountDownTimer(totalMillis, 50L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val secondsRemaining = ((millisUntilFinished - 1) / 1000).toInt() + 1
+                haloView.setLabel(secondsRemaining.toString(), 36f)
+                haloView.setProgress(millisUntilFinished.toFloat() / totalMillis.toFloat())
+            }
 
-                    // Update progress
-                    val progress =
-                        ((millisUntilFinished.toFloat() / totalMillis.toFloat()) *
-                                100)
-                            .toInt()
-                    progressBar.progress = progress
-                }
+            override fun onFinish() {
+                haloView.setLabel("0", 36f)
+                haloView.setProgress(0f)
+                hintTextView.text = "Choose how you want to continue"
 
-                override fun onFinish() {
-                    timerTextView.text = "0"
-                    secondsLabelTextView.text = "seconds"
-                    progressBar.progress = 0
-
-                    // Enable time limit buttons
-                    timeLimitButtonsLayout.visibility = android.view.View.VISIBLE
-                    for (i in 0 until timeLimitButtonsLayout.childCount) {
-                        val child = timeLimitButtonsLayout.getChildAt(i)
-                        if (child is Button) {
-                            child.isEnabled = true
-                            child.alpha = 1.0f
-                        }
+                timeLimitContainer.visibility = View.VISIBLE
+                timeLimitContainer.animate().alpha(1f).setDuration(260L).start()
+                for (i in 0 until timeLimitButtonsRow.childCount) {
+                    val child = timeLimitButtonsRow.getChildAt(i)
+                    if (child is Button) {
+                        child.isEnabled = true
                     }
                 }
             }
-                .start()
+        }.start()
     }
 
     private fun selectTimeLimit(minutes: Int) {
-        android.util.Log.d("DelayActivity", "selectTimeLimit called: minutes=$minutes")
+        Log.d("DelayActivity", "selectTimeLimit called: minutes=$minutes")
         countDownTimer?.cancel()
         notifyDelayScreenFinished(isContinue = true, timeLimitMinutes = minutes)
         finish()
     }
 
     private fun goToHomeScreen() {
-        val homeIntent =
-            Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
         startActivity(homeIntent)
         notifyDelayScreenFinished(isContinue = false)
         finish()
@@ -383,7 +301,7 @@ class DelayActivity : Activity() {
     override fun onStop() {
         super.onStop()
         countDownTimer?.cancel()
-        stopAnimations()
+        haloView.stopBreathing()
         notifyDelayScreenFinished(isContinue = false)
         if (!isFinishing) {
             finish()
@@ -393,13 +311,14 @@ class DelayActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         countDownTimer?.cancel()
-        stopAnimations()
+        haloView.stopBreathing()
         if (!hasNotifiedService) {
             val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)
             sendBroadcast(intent)
         }
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
     }
 
@@ -407,13 +326,20 @@ class DelayActivity : Activity() {
         if (hasNotifiedService) return
         hasNotifiedService = true
 
+        val pauseDurationMs = if (delayStartMillis > 0L) {
+            (System.currentTimeMillis() - delayStartMillis).coerceIn(0L, 120_000L)
+        } else {
+            0L
+        }
+
         val service = AppMonitorService.getInstance()
         if (service != null) {
             service.onDelayScreenFinished(
                 packageName = targetPackageName,
                 appName = targetAppName,
                 timeLimitMinutes = timeLimitMinutes,
-                isStayingMindful = !isContinue
+                isStayingMindful = !isContinue,
+                pauseDurationMs = pauseDurationMs
             )
         } else {
             val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)

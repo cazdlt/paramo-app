@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../services/app_monitor_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/icon_storage.dart';
 
 class AppSelectionScreen extends StatefulWidget {
@@ -48,9 +49,10 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       final apps = await AppMonitorService.getLaunchableApps();
       if (!mounted) return;
 
+      final sorted = _sortSelectedFirst(apps);
       setState(() {
-        _installedApps = apps;
-        _filteredApps = _computeFilteredApps(apps, _searchQuery);
+        _installedApps = sorted;
+        _filteredApps = _computeFilteredApps(sorted, _searchQuery);
         _isLoading = false;
       });
     } catch (e) {
@@ -60,6 +62,17 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('Error loading apps: $e')));
     }
+  }
+
+  List<LaunchableApp> _sortSelectedFirst(List<LaunchableApp> apps) {
+    final copy = List<LaunchableApp>.from(apps);
+    copy.sort((a, b) {
+      final aSel = _selectedPackages.contains(a.packageName);
+      final bSel = _selectedPackages.contains(b.packageName);
+      if (aSel != bSel) return aSel ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return copy;
   }
 
   List<LaunchableApp> _computeFilteredApps(
@@ -112,7 +125,9 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
           if (existingIcon != null && existingIcon.isNotEmpty) {
             updatedAppNames['${app.packageName}_icon'] = existingIcon;
           } else {
-            final iconBytes = await AppMonitorService.getAppIcon(app.packageName);
+            final iconBytes = await AppMonitorService.getAppIcon(
+              app.packageName,
+            );
             if (iconBytes != null) {
               final path = await IconStorage.saveIcon(
                 app.packageName,
@@ -138,159 +153,168 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = MistPalette.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Apps to Monitor'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Select apps'),
         actions: [
-          TextButton.icon(
-            onPressed: _isSaving ? null : _saveSelection,
-            icon: const Icon(Icons.check, color: Colors.white),
-            label: Text(
-              'Save (${_selectedPackages.length})',
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search apps...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _updateSearch('');
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: Colors.grey[100],
-              ),
-              onChanged: _updateSearch,
-            ),
-          ),
           if (_selectedPackages.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: Colors.deepPurple[50],
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline, color: Colors.deepPurple[700]),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '${_selectedPackages.length} app${_selectedPackages.length == 1 ? '' : 's'} selected',
-                      style: TextStyle(
-                        color: Colors.deepPurple[700],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _selectedPackages.clear());
-                    },
-                    child: const Text('Clear All'),
-                  ),
-                ],
-              ),
+            TextButton(
+              onPressed: () => setState(() => _selectedPackages.clear()),
+              child: const Text('Clear'),
             ),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredApps.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.search_off,
-                          size: 64,
-                          color: Colors.grey[400],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _searchQuery.isEmpty
-                              ? 'No apps found'
-                              : 'No apps match your search',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: _filteredApps.length,
-                    itemBuilder: (context, index) {
-                      final app = _filteredApps[index];
-                      final packageName = app.packageName;
-                      final isSelected = _selectedPackages.contains(packageName);
-
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        elevation: isSelected ? 3 : 1,
-                        color: isSelected
-                            ? Colors.deepPurple[50]
-                            : Colors.white,
-                        child: ListTile(
-                          leading: _LazyAppIcon(packageName: packageName),
-                          title: Text(
-                            app.name,
-                            style: TextStyle(
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                          subtitle: Text(
-                            packageName,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: Checkbox(
-                            value: isSelected,
-                            onChanged: (_) => _toggleAppSelection(packageName),
-                            activeColor: Colors.deepPurple,
-                          ),
-                          onTap: () => _toggleAppSelection(packageName),
-                        ),
-                      );
-                    },
-                  ),
-          ),
         ],
       ),
-      floatingActionButton: _selectedPackages.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: _isSaving ? null : _saveSelection,
-              backgroundColor: Colors.deepPurple,
-              icon: const Icon(Icons.check, color: Colors.white),
-              label: Text(
-                _isSaving ? 'Saving...' : 'Save Selection',
-                style: const TextStyle(color: Colors.white),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search apps',
+                  filled: true,
+                  fillColor: p.surface,
+                  prefixIcon: Icon(Icons.search_rounded, color: p.inkTertiary),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(Icons.close_rounded, color: p.inkTertiary),
+                          onPressed: () {
+                            _searchController.clear();
+                            _updateSearch('');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(color: p.accentSoft, width: 1.5),
+                  ),
+                ),
+                onChanged: _updateSearch,
               ),
-            )
-          : null,
+            ),
+            Expanded(
+              child: _isLoading
+                  ? Center(
+                      child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: p.accent,
+                        ),
+                      ),
+                    )
+                  : _filteredApps.isEmpty
+                  ? Center(
+                      child: Text(
+                        _searchQuery.isEmpty
+                            ? 'No apps found'
+                            : 'No matching apps',
+                        style: TextStyle(fontSize: 15, color: p.inkSecondary),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                      itemCount: _filteredApps.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: p.divider),
+                      itemBuilder: (context, index) {
+                        final app = _filteredApps[index];
+                        final packageName = app.packageName;
+                        final isSelected = _selectedPackages.contains(
+                          packageName,
+                        );
+
+                        return InkWell(
+                          onTap: () => _toggleAppSelection(packageName),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                _LazyAppIcon(packageName: packageName),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    app.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: p.ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: isSelected
+                                        ? p.accent
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? p.accent
+                                          : p.inkTertiary,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: isSelected
+                                      ? Icon(
+                                          Icons.check_rounded,
+                                          size: 15,
+                                          color: p.onAccent,
+                                        )
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              decoration: BoxDecoration(
+                color: p.canvas,
+                border: Border(top: BorderSide(color: p.divider)),
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : _saveSelection,
+                  child: Text(
+                    _isSaving
+                        ? 'Saving...'
+                        : 'Save (${_selectedPackages.length})',
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -332,21 +356,41 @@ class _LazyAppIconState extends State<_LazyAppIcon> {
 
   @override
   Widget build(BuildContext context) {
+    final p = MistPalette.of(context);
     final bytes = _bytes;
     if (bytes == null) {
-      return const Icon(Icons.android, size: 40, color: Colors.green);
+      return Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: p.surfaceMuted,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.apps_rounded, size: 18, color: p.inkTertiary),
+      );
     }
 
-    return Image.memory(
-      bytes,
-      width: 40,
-      height: 40,
-      cacheWidth: 96,
-      cacheHeight: 96,
-      gaplessPlayback: true,
-      errorBuilder: (context, error, stackTrace) {
-        return const Icon(Icons.android, size: 40, color: Colors.green);
-      },
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.memory(
+        bytes,
+        width: 36,
+        height: 36,
+        cacheWidth: 96,
+        cacheHeight: 96,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: p.surfaceMuted,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.apps_rounded, size: 18, color: p.inkTertiary),
+          );
+        },
+      ),
     );
   }
 }

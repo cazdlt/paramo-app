@@ -1,24 +1,19 @@
 package com.example.extra_mind_time
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TextView
 
 class TimeExpiredActivity : Activity() {
 
-    private var scaleUpX: ObjectAnimator? = null
-    private var scaleUpY: ObjectAnimator? = null
-    private lateinit var messageTextView: TextView
-    private lateinit var iconView: TextView
+    private lateinit var haloView: BreathingHaloView
+    private var hasRecordedOutcome = false
     private var targetPackageName: String? = null
     private var targetAppName: String? = null
     private var timeLimitOptions: List<Int> = emptyList()
@@ -26,7 +21,6 @@ class TimeExpiredActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Make the activity full screen
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -51,188 +45,205 @@ class TimeExpiredActivity : Activity() {
     }
 
     private fun createLayout(message: String, backgroundColor: Int) {
-        // Set activity background
-        try {
-            this.window.decorView.setBackgroundColor(backgroundColor)
-        } catch (e: Exception) {
-            this.window.decorView.setBackgroundColor(Color.RED)
+        val palette = PauseScreenStyle.paletteFor(backgroundColor)
+        val screenHeight = resources.displayMetrics.heightPixels.toFloat()
+        val bgDrawable = PauseScreenStyle.radialBackground(palette, screenHeight * 0.72f)
+        val pillRadius = PauseScreenStyle.dp(this, 999f).toFloat()
+
+        window.decorView.setBackgroundColor(palette.background)
+
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+            background = bgDrawable
+            gravity = Gravity.CENTER_HORIZONTAL
         }
+        PauseScreenStyle.applySystemBarPadding(
+            rootLayout,
+            horizontalDp = 28f,
+            topDp = 24f,
+            bottomDp = 44f
+        )
 
-        // Create root layout
-        val rootLayout =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT
-                    )
-                setPadding(64, 64, 64, 64)
-                setBackgroundColor(backgroundColor)
-                background = android.graphics.drawable.ColorDrawable(backgroundColor)
-                gravity = android.view.Gravity.CENTER
+        val contextLabel = TextView(this).apply {
+            text = if (!targetAppName.isNullOrBlank()) {
+                "Session on $targetAppName"
+            } else {
+                "Time complete"
             }
+            textSize = 14f
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
+            setTextColor(palette.foregroundMuted)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        rootLayout.addView(contextLabel)
 
-        // Icon (alarm)
-        iconView =
-            TextView(this).apply {
-                text = "⏰"
-                textSize = 80f
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply { bottomMargin = 48 }
-            }
-        rootLayout.addView(iconView)
+        rootLayout.addView(Space(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 0.9f)
+        })
 
-        // Message
-        messageTextView =
-            TextView(this).apply {
-                text = message
-                textSize = 24f
-                setTextColor(0xFFFFFFFF.toInt())
-                gravity = android.view.Gravity.CENTER
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply { bottomMargin = 48 }
-                alpha = 0.95f
+        val haloSize = PauseScreenStyle.dp(this, 124f)
+        haloView = BreathingHaloView(this, palette.foreground, showProgressArc = false).apply {
+            layoutParams = LinearLayout.LayoutParams(haloSize, haloSize).apply {
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 28f)
             }
+            setLabel("0:00", 22f)
+        }
+        rootLayout.addView(haloView)
+
+        val messageTextView = TextView(this).apply {
+            text = message
+            textSize = 21f
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
+            setLineSpacing(0f, 1.32f)
+            setTextColor(palette.foreground)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
         rootLayout.addView(messageTextView)
 
-        // Buttons container
-        val buttonsLayout =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                        .apply {
-                            topMargin = 48
-                            leftMargin = 32
-                            rightMargin = 32
-                        }
-                gravity = Gravity.CENTER
-            }
+        rootLayout.addView(Space(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 0.85f)
+        })
 
-        // Stop using button
-        val stopButton =
-            Button(this).apply {
-                text = "🛑 Stop Using App"
-                textSize = 16f
-                setTextColor(0xFFFFFFFF.toInt())
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = 12 }
-                setBackgroundColor(0x88000000.toInt())
-                setPadding(24, 24, 24, 24)
-                setOnClickListener {
-                    goToHomeScreen()
-                }
+        val stopButton = Button(this).apply {
+            text = "Close app"
+            isAllCaps = false
+            textSize = 15.5f
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 600)
+            setTextColor(palette.primaryButtonFg)
+            stateListAnimator = null
+            background = PauseScreenStyle.pillDrawable(
+                fillColor = palette.primaryButtonBg,
+                rippleColor = palette.rippleColor,
+                radiusPx = pillRadius
+            )
+            val vPad = PauseScreenStyle.dp(this@TimeExpiredActivity, 15f)
+            setPadding(0, vPad, 0, vPad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 14f)
             }
-        buttonsLayout.addView(stopButton)
+            setOnClickListener {
+                goToHomeScreen()
+            }
+        }
+        rootLayout.addView(stopButton)
 
-        // Time limit buttons
-        for (minutes in timeLimitOptions) {
-            val timeLimitButton =
-                Button(this).apply {
-                    text = "$minutes ${if (minutes == 1) "minute" else "minutes"}"
-                    textSize = 16f
-                    setTextColor(0xFF4A148C.toInt())
-                    layoutParams =
-                        LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = 8 }
-                    setBackgroundColor(0xAAFFFFFF.toInt())
-                    setPadding(24, 20, 24, 20)
-                    setOnClickListener {
-                        selectTimeLimit(minutes)
-                    }
-                }
-            buttonsLayout.addView(timeLimitButton)
+        val extendLabel = TextView(this).apply {
+            text = "Or add a little more time"
+            textSize = 13.5f
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
+            setTextColor(palette.foregroundMuted)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 10f)
+            }
+        }
+        rootLayout.addView(extendLabel)
+
+        val timeLimitButtonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            gravity = Gravity.CENTER
         }
 
-        rootLayout.addView(buttonsLayout)
+        val gap = PauseScreenStyle.dp(this, 8f)
+        val strokeWidth = PauseScreenStyle.dp(this, 1f)
+        for ((index, minutes) in timeLimitOptions.withIndex()) {
+            val button = Button(this).apply {
+                text = "+$minutes min"
+                isAllCaps = false
+                textSize = 14f
+                typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
+                setTextColor(palette.foreground)
+                stateListAnimator = null
+                background = PauseScreenStyle.pillDrawable(
+                    fillColor = palette.secondaryButtonBg,
+                    rippleColor = palette.rippleColor,
+                    radiusPx = pillRadius,
+                    strokeColor = palette.secondaryButtonStroke,
+                    strokeWidthPx = strokeWidth
+                )
+                val vPad = PauseScreenStyle.dp(this@TimeExpiredActivity, 13f)
+                setPadding(0, vPad, 0, vPad)
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    if (index > 0) marginStart = gap
+                }
+                setOnClickListener {
+                    selectTimeLimit(minutes)
+                }
+            }
+            timeLimitButtonsRow.addView(button)
+        }
+
+        rootLayout.addView(timeLimitButtonsRow)
 
         setContentView(rootLayout)
-
-        // Try setting background after setContentView as well
-        try {
-            window.decorView.setBackgroundColor(backgroundColor)
-            rootLayout.setBackgroundColor(backgroundColor)
-        } catch (e: Exception) {
-            window.decorView.setBackgroundColor(Color.RED)
-            rootLayout.setBackgroundColor(Color.RED)
-        }
-
-        // Start animation
-        startAnimation()
-    }
-
-    private fun startAnimation() {
-        scaleUpX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.2f).apply {
-            duration = 800
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
-        scaleUpY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.2f).apply {
-            duration = 800
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
-    }
-
-    private fun stopAnimations() {
-        scaleUpX?.cancel()
-        scaleUpX = null
-        scaleUpY?.cancel()
-        scaleUpY = null
+        haloView.startBreathing()
     }
 
     private fun selectTimeLimit(minutes: Int) {
-        stopAnimations()
+        hasRecordedOutcome = true
+        haloView.stopBreathing()
         AppMonitorService.getInstance()?.onTimeLimitExtended(targetPackageName, targetAppName, minutes)
         finish()
     }
 
     private fun goToHomeScreen() {
-        stopAnimations()
-        val homeIntent =
-            Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+        recordClosedIfNeeded()
+        haloView.stopBreathing()
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
         startActivity(homeIntent)
         finish()
     }
 
     override fun onStop() {
         super.onStop()
-        stopAnimations()
+        recordClosedIfNeeded()
+        haloView.stopBreathing()
         if (!isFinishing) {
             finish()
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        stopAnimations()
+    private fun recordClosedIfNeeded() {
+        if (hasRecordedOutcome) return
+        hasRecordedOutcome = true
+        AppMonitorService.getInstance()?.onTimeExpiredClosed(targetPackageName, targetAppName)
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        haloView.stopBreathing()
+    }
+
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        // Prevent back button from closing the time expired screen
-        // User must select an option
     }
 }
