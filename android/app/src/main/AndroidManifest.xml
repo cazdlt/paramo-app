@@ -59,7 +59,7 @@
             android:name=".DelayActivity"
             android:exported="false"
             android:process=":monitor"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:theme="@style/PauseScreenTheme"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
@@ -69,7 +69,7 @@
             android:name=".TimeExpiredActivity"
             android:exported="false"
             android:process=":monitor"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:theme="@style/PauseScreenTheme"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />

@@ -9,6 +9,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.app.usage.UsageEvents
+import android.app.usage.UsageEventsQuery
 import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -38,22 +39,36 @@ data class SessionData(
 
 class AppMonitorService : Service() {
 
+    @Volatile
     private var config: MonitorConfig = MonitorConfig()
+    @Volatile
     private var isMonitoringActive = false
+    @Volatile
     private var isDelayScreenActive = false
     private var currentDelayPackage: String? = null
     private var delayScreenStartTime: Long = 0L
     private var receiversRegistered = false
+    @Volatile
     private var isPolling = false
-    private var lastProcessedEventTime: Long = 0L
+    @Volatile
+    private var isUsageAccessMissing = false
+    @Volatile
+    private var pendingCursorReset = false
     @Volatile
     private var lastForegroundPackage: String? = null
+    @Volatile
     private var cachedImePackage: String? = null
+    private var lastResumedEventTime: Long = 0L
+    private val seenPackagesAtLastTime = HashSet<String>()
+    private var wasKeyguardLocked = false
     private val ignoredPackages = setOf("com.android.systemui")
     private lateinit var mainHandler: Handler
+    private lateinit var powerManager: PowerManager
+    private lateinit var keyguardManager: KeyguardManager
     private var pollThread: HandlerThread? = null
     private var pollHandler: Handler? = null
     private var usageStatsManager: UsageStatsManager? = null
+    @Volatile
     var timeLimitedSession: SessionData? = null
 
     companion object {
@@ -62,13 +77,14 @@ class AppMonitorService : Service() {
         private const val ALARM_REQUEST_CODE = 2001
         private const val CHANNEL_ID = "AppMonitorChannel_v2"
         private const val OLD_CHANNEL_ID = "AppMonitorChannel"
-        private const val POLL_IDLE_INTERVAL_MS = 400L
+        private const val POLL_IDLE_INTERVAL_MS = 250L
+        private const val POLL_LOCKED_INTERVAL_MS = 500L
         private const val POLL_SESSION_INTERVAL_MS = 1000L
+        private const val INITIAL_LOOKBACK_MS = 2000L
 
         const val ACTION_START_MONITORING = "com.kolibrika.extra_mind_time.START_MONITORING"
         const val ACTION_STOP_MONITORING = "com.kolibrika.extra_mind_time.STOP_MONITORING"
         const val ACTION_RELOAD_CONFIG = "com.kolibrika.extra_mind_time.RELOAD_CONFIG"
-        const val ACTION_EXTEND_TIME = "com.kolibrika.extra_mind_time.EXTEND_TIME"
         const val ACTION_CLEAR_STUCK_STATE = "com.kolibrika.extra_mind_time.CLEAR_STUCK_STATE"
 
         @Volatile
@@ -100,6 +116,8 @@ class AppMonitorService : Service() {
         super.onCreate()
         instance = this
         mainHandler = Handler(Looper.getMainLooper())
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         pollThread = HandlerThread("MonitorPoller", Process.THREAD_PRIORITY_BACKGROUND).apply {
             start()
@@ -214,11 +232,19 @@ class AppMonitorService : Service() {
 
         val session = timeLimitedSession
         if (session == null) {
-            builder
-                .setShowWhen(false)
-                .setUsesChronometer(false)
-                .setContentTitle("Extra Mind Time Active")
-                .setContentText("Monitoring ${config.selectedApps.size} apps")
+            if (isUsageAccessMissing) {
+                builder
+                    .setShowWhen(false)
+                    .setUsesChronometer(false)
+                    .setContentTitle("Usage access required")
+                    .setContentText("Tap to restore monitoring for ${config.selectedApps.size} apps")
+            } else {
+                builder
+                    .setShowWhen(false)
+                    .setUsesChronometer(false)
+                    .setContentTitle("Extra Mind Time Active")
+                    .setContentText("Monitoring ${config.selectedApps.size} apps")
+            }
             return builder.build()
         }
 
@@ -232,22 +258,13 @@ class AppMonitorService : Service() {
                 .setContentTitle("${session.appName} — Time Limit Paused")
                 .setContentText("$minutes:$seconds remaining")
         } else {
-            val extendIntent = Intent(ACTION_EXTEND_TIME).setPackage(packageName)
-            val extendPendingIntent = PendingIntent.getBroadcast(
-                this,
-                0,
-                extendIntent,
-                pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
-            )
-
             builder
                 .setShowWhen(true)
                 .setWhen(session.expiresAtMillis)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setContentTitle("${session.appName} — Time Limit Active")
-                .setContentText("Tap +1 min to extend")
-                .addAction(android.R.drawable.ic_input_add, "+1 min", extendPendingIntent)
+                .setContentText("Time remaining")
         }
 
         return builder.build()
@@ -270,31 +287,55 @@ class AppMonitorService : Service() {
         cancelExpirationAlarm()
     }
 
+    private fun isDeviceUnlockedAndInteractive(): Boolean {
+        return powerManager.isInteractive && !keyguardManager.isKeyguardLocked
+    }
+
+    private fun refreshUsageAccessState() {
+        val missing = !isUsageAccessGranted(this)
+        if (missing != isUsageAccessMissing) {
+            isUsageAccessMissing = missing
+            if (isMonitoringActive) {
+                mainHandler.post { updateNotification() }
+            }
+        }
+    }
+
     private fun startPollingIfInteractive() {
         if (!isMonitoringActive || !config.isMonitoring || config.selectedApps.isEmpty()) {
             return
         }
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (!powerManager.isInteractive) {
-            return
-        }
-        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        if (keyguardManager.isKeyguardLocked) {
             return
         }
         startPolling()
     }
 
     private fun startPolling() {
-        if (isPolling) return
         val handler = pollHandler ?: return
+        refreshUsageAccessState()
+        if (isPolling) {
+            nudgePoll()
+            return
+        }
         isPolling = true
-        lastProcessedEventTime = System.currentTimeMillis() - 1500L
+        pendingCursorReset = true
+        handler.removeCallbacks(pollRunnable)
         handler.post(pollRunnable)
     }
 
-    private fun stopPolling() {
+    private fun nudgePoll(delayMs: Long = 0L) {
         if (!isPolling) return
+        val handler = pollHandler ?: return
+        handler.removeCallbacks(pollRunnable)
+        if (delayMs > 0L) {
+            handler.postDelayed(pollRunnable, delayMs)
+        } else {
+            handler.post(pollRunnable)
+        }
+    }
+
+    private fun stopPolling() {
         isPolling = false
         pollHandler?.removeCallbacks(pollRunnable)
     }
@@ -306,7 +347,31 @@ class AppMonitorService : Service() {
                 return
             }
 
-            pollForegroundApp()
+            if (!powerManager.isInteractive) {
+                isPolling = false
+                return
+            }
+
+            if (keyguardManager.isKeyguardLocked) {
+                wasKeyguardLocked = true
+                pollHandler?.postDelayed(this, POLL_LOCKED_INTERVAL_MS)
+                return
+            }
+
+            if (wasKeyguardLocked) {
+                wasKeyguardLocked = false
+                pendingCursorReset = true
+                refreshUsageAccessState()
+                mainHandler.post { handleUserUnlocked() }
+            }
+
+            if (!isUsageAccessMissing) {
+                pollForegroundApp()
+            }
+
+            if (!isPolling) {
+                return
+            }
 
             val session = timeLimitedSession
             val interval = if (isDelayScreenActive || (session != null && !session.isPaused)) {
@@ -318,17 +383,34 @@ class AppMonitorService : Service() {
         }
     }
 
+    private fun queryResumedEvents(
+        manager: UsageStatsManager,
+        startTime: Long,
+        endTime: Long,
+        resumedType: Int
+    ): UsageEvents? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val query = UsageEventsQuery.Builder(startTime, endTime)
+                .setEventTypes(resumedType)
+                .build()
+            manager.queryEvents(query)
+        } else {
+            manager.queryEvents(startTime, endTime)
+        }
+    }
+
     private fun pollForegroundApp() {
         val manager = usageStatsManager ?: return
         val now = System.currentTimeMillis()
-        val startTime = if (lastProcessedEventTime > 0L) lastProcessedEventTime else now - 1500L
-
-        val usageEvents = try {
-            manager.queryEvents(startTime, now)
-        } catch (e: Exception) {
-            Log.e(TAG, "queryEvents failed: ${e.message}")
+        if (pendingCursorReset) {
+            pendingCursorReset = false
+            lastResumedEventTime = now - INITIAL_LOOKBACK_MS
+            seenPackagesAtLastTime.clear()
+        }
+        val startTime = if (lastResumedEventTime > 0L) lastResumedEventTime else now - INITIAL_LOOKBACK_MS
+        if (startTime >= now) {
             return
-        } ?: return
+        }
 
         val resumedType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             UsageEvents.Event.ACTIVITY_RESUMED
@@ -337,18 +419,19 @@ class AppMonitorService : Service() {
             UsageEvents.Event.MOVE_TO_FOREGROUND
         }
 
+        val usageEvents = try {
+            queryResumedEvents(manager, startTime, now, resumedType)
+        } catch (e: Exception) {
+            Log.e(TAG, "queryEvents failed: ${e.message}")
+            return
+        } ?: return
+
         val event = UsageEvents.Event()
-        var latestPkg: String? = null
         val imePkg = cachedImePackage ?: refreshDefaultImePackage()
+        var latestChangedPkg: String? = null
 
         while (usageEvents.hasNextEvent()) {
             usageEvents.getNextEvent(event)
-            val eventTime = event.timeStamp
-            if (eventTime <= lastProcessedEventTime) {
-                continue
-            }
-            lastProcessedEventTime = eventTime
-
             if (event.eventType != resumedType) {
                 continue
             }
@@ -357,14 +440,31 @@ class AppMonitorService : Service() {
             if (pkg.isEmpty() || ignoredPackages.contains(pkg) || (imePkg != null && pkg == imePkg)) {
                 continue
             }
-            latestPkg = pkg
+
+            val eventTime = event.timeStamp
+            if (eventTime < lastResumedEventTime) {
+                continue
+            }
+            if (eventTime == lastResumedEventTime) {
+                if (seenPackagesAtLastTime.contains(pkg)) {
+                    continue
+                }
+                seenPackagesAtLastTime.add(pkg)
+            } else {
+                lastResumedEventTime = eventTime
+                seenPackagesAtLastTime.clear()
+                seenPackagesAtLastTime.add(pkg)
+            }
+
+            if (pkg != lastForegroundPackage) {
+                lastForegroundPackage = pkg
+                latestChangedPkg = pkg
+            }
         }
 
-        if (latestPkg != null && latestPkg != lastForegroundPackage) {
-            lastForegroundPackage = latestPkg
-            if (latestPkg != packageName) {
-                mainHandler.post { onForegroundAppChanged(latestPkg) }
-            }
+        val targetPkg = latestChangedPkg
+        if (targetPkg != null && targetPkg != packageName && isDeviceUnlockedAndInteractive()) {
+            mainHandler.post { onForegroundAppChanged(targetPkg) }
         }
     }
 
@@ -403,7 +503,14 @@ class AppMonitorService : Service() {
         val currentSession = timeLimitedSession
 
         if (currentSession != null) {
-            if (currentSession.packageName == packageName) {
+            if (config.selectedApps.contains(packageName)) {
+                val switchedApp = currentSession.packageName != packageName
+                if (switchedApp) {
+                    flushSessionUsage(currentSession, now)
+                    currentSession.packageName = packageName
+                    currentSession.appName = config.appNames[packageName] ?: packageName
+                }
+
                 if (currentSession.isPaused) {
                     if (currentSession.remainingMillisWhenPaused <= 0L) {
                         timeLimitedSession = null
@@ -423,14 +530,14 @@ class AppMonitorService : Service() {
                     timeLimitedSession = null
                     cancelExpirationAlarm()
                     updateNotification()
-                } else if (currentSession.activeSegmentStartMillis == 0L) {
-                    currentSession.activeSegmentStartMillis = now
+                } else {
+                    if (currentSession.activeSegmentStartMillis == 0L) {
+                        currentSession.activeSegmentStartMillis = now
+                    }
+                    if (switchedApp) {
+                        updateNotification()
+                    }
                 }
-            } else if (config.selectedApps.contains(packageName)) {
-                flushSessionUsage(currentSession, now)
-                timeLimitedSession = null
-                cancelExpirationAlarm()
-                updateNotification()
             } else if (!currentSession.isPaused) {
                 flushSessionUsage(currentSession, now)
                 if (config.pauseTimerOnLeave) {
@@ -462,7 +569,7 @@ class AppMonitorService : Service() {
                 isDelayScreenActive = false
             }
 
-            if (!isDelayScreenActive && !hasActiveTimeLimit) {
+            if (!isDelayScreenActive && !hasActiveTimeLimit && isDeviceUnlockedAndInteractive()) {
                 isDelayScreenActive = true
                 currentDelayPackage = packageName
                 delayScreenStartTime = now
@@ -530,6 +637,7 @@ class AppMonitorService : Service() {
             val intent = Intent(this, DelayActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 putExtra("packageName", packageName)
                 putExtra("appName", appName)
                 putExtra("delaySeconds", config.delaySeconds)
@@ -551,8 +659,10 @@ class AppMonitorService : Service() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 putExtra("packageName", session.packageName)
                 putExtra("appName", session.appName)
+                putExtra("delaySeconds", config.delaySeconds)
                 putExtra("message", config.timeExpiredMessage)
                 putExtra("backgroundColor", config.backgroundColor)
                 putExtra("timeLimitOptions", config.timeLimitOptions.toIntArray())
@@ -580,6 +690,9 @@ class AppMonitorService : Service() {
         val resolvedName = appName ?: config.appNames[packageName] ?: packageName
 
         if (isStayingMindful) {
+            if (lastForegroundPackage == packageName) {
+                lastForegroundPackage = this.packageName
+            }
             StatsDatabase.getInstance(this).recordEventAsync(
                 packageName = packageName,
                 appName = resolvedName,
@@ -587,6 +700,7 @@ class AppMonitorService : Service() {
                 durationMs = pauseDurationMs,
                 timestamp = now
             )
+            nudgePoll(POLL_IDLE_INTERVAL_MS)
         } else if (timeLimitMinutes > 0) {
             StatsDatabase.getInstance(this).recordEventAsync(
                 packageName = packageName,
@@ -622,12 +736,7 @@ class AppMonitorService : Service() {
     }
 
     private fun isAppCurrentlyInForeground(packageName: String): Boolean {
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (!powerManager.isInteractive) {
-            return false
-        }
-        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        if (keyguardManager.isKeyguardLocked) {
+        if (!isDeviceUnlockedAndInteractive()) {
             return false
         }
         return lastForegroundPackage == packageName
@@ -637,12 +746,16 @@ class AppMonitorService : Service() {
         if (packageName == null) {
             return
         }
+        if (lastForegroundPackage == packageName) {
+            lastForegroundPackage = this.packageName
+        }
         val resolvedName = appName ?: config.appNames[packageName] ?: packageName
         StatsDatabase.getInstance(this).recordEventAsync(
             packageName = packageName,
             appName = resolvedName,
             eventType = StatsDatabase.EVENT_LIMIT_RESPECTED
         )
+        nudgePoll(POLL_IDLE_INTERVAL_MS)
     }
 
     fun onTimeLimitExtended(packageName: String?, appName: String?, extraMinutes: Int) {
@@ -684,28 +797,35 @@ class AppMonitorService : Service() {
 
     private val actionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                ACTION_CLEAR_STUCK_STATE -> {
-                    isDelayScreenActive = false
-                    currentDelayPackage = null
-                }
-
-                ACTION_EXTEND_TIME -> {
-                    val session = timeLimitedSession ?: return
-                    StatsDatabase.getInstance(this@AppMonitorService).recordEventAsync(
-                        packageName = session.packageName,
-                        appName = session.appName,
-                        eventType = StatsDatabase.EVENT_LIMIT_EXTENDED
-                    )
-                    if (session.isPaused) {
-                        session.remainingMillisWhenPaused += 60_000L
-                    } else {
-                        session.expiresAtMillis += 60_000L
-                        scheduleExpirationAlarm(session.expiresAtMillis)
-                    }
-                    updateNotification()
-                }
+            if (intent?.action == ACTION_CLEAR_STUCK_STATE) {
+                isDelayScreenActive = false
+                currentDelayPackage = null
+                nudgePoll(POLL_IDLE_INTERVAL_MS)
             }
+        }
+    }
+
+    private fun handleUserUnlocked() {
+        val now = System.currentTimeMillis()
+        val session = timeLimitedSession ?: return
+        if (session.isPaused && session.pausedByScreenOff) {
+            if (session.remainingMillisWhenPaused <= 0L) {
+                timeLimitedSession = null
+                cancelExpirationAlarm()
+                updateNotification()
+            } else {
+                session.expiresAtMillis = now + session.remainingMillisWhenPaused
+                session.isPaused = false
+                session.pausedByScreenOff = false
+                session.remainingMillisWhenPaused = 0L
+                session.activeSegmentStartMillis = now
+                scheduleExpirationAlarm(session.expiresAtMillis)
+                updateNotification()
+            }
+        } else if (!session.isPaused && now >= session.expiresAtMillis) {
+            timeLimitedSession = null
+            cancelExpirationAlarm()
+            updateNotification()
         }
     }
 
@@ -731,34 +851,16 @@ class AppMonitorService : Service() {
                 }
 
                 Intent.ACTION_SCREEN_ON -> {
-                    val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
                     if (!keyguardManager.isKeyguardLocked) {
-                        startPollingIfInteractive()
+                        handleUserUnlocked()
                     }
+                    startPollingIfInteractive()
                 }
 
                 Intent.ACTION_USER_PRESENT -> {
+                    handleUserUnlocked()
+                    pendingCursorReset = true
                     startPollingIfInteractive()
-                    val session = timeLimitedSession ?: return
-                    if (session.isPaused && session.pausedByScreenOff) {
-                        if (session.remainingMillisWhenPaused <= 0L) {
-                            timeLimitedSession = null
-                            cancelExpirationAlarm()
-                            updateNotification()
-                        } else {
-                            session.expiresAtMillis = now + session.remainingMillisWhenPaused
-                            session.isPaused = false
-                            session.pausedByScreenOff = false
-                            session.remainingMillisWhenPaused = 0L
-                            session.activeSegmentStartMillis = now
-                            scheduleExpirationAlarm(session.expiresAtMillis)
-                            updateNotification()
-                        }
-                    } else if (!session.isPaused && now >= session.expiresAtMillis) {
-                        timeLimitedSession = null
-                        cancelExpirationAlarm()
-                        updateNotification()
-                    }
                 }
             }
         }
@@ -770,7 +872,6 @@ class AppMonitorService : Service() {
         try {
             val actionFilter = IntentFilter().apply {
                 addAction(ACTION_CLEAR_STUCK_STATE)
-                addAction(ACTION_EXTEND_TIME)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 registerReceiver(actionReceiver, actionFilter, Context.RECEIVER_NOT_EXPORTED)
@@ -784,7 +885,7 @@ class AppMonitorService : Service() {
                 addAction(Intent.ACTION_USER_PRESENT)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(screenStateReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
+                registerReceiver(screenStateReceiver, screenFilter, Context.RECEIVER_EXPORTED)
             } else {
                 registerReceiver(screenStateReceiver, screenFilter)
             }
