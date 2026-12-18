@@ -25,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<int> _timeLimitOptions = [2, 5, 10];
   String _timeExpiredMessage =
       "Your mindful time is complete. How much more time would you like?";
+  bool _pauseTimerOnLeave = false;
   bool _isMonitoring = false;
   bool _isLoading = true;
   MindfulStats _todayStats = const MindfulStats();
@@ -85,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final timeExpiredMessage =
         prefs.getString('time_expired_message') ??
         "Your mindful time is complete. How much more time would you like?";
+    final pauseTimerOnLeave = prefs.getBool('pause_timer_on_leave') ?? false;
     final monitoring = prefs.getBool('is_monitoring') ?? false;
 
     setState(() {
@@ -95,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _backgroundColor = Color(backgroundColorValue);
       _timeLimitOptions = timeLimitOptions;
       _timeExpiredMessage = timeExpiredMessage;
+      _pauseTimerOnLeave = pauseTimerOnLeave;
       _isMonitoring = monitoring;
       _isLoading = false;
     });
@@ -113,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await prefs.setInt('background_color', _backgroundColor.toARGB32());
     await prefs.setString('time_limit_options', json.encode(_timeLimitOptions));
     await prefs.setString('time_expired_message', _timeExpiredMessage);
+    await prefs.setBool('pause_timer_on_leave', _pauseTimerOnLeave);
     await prefs.setBool('is_monitoring', _isMonitoring);
     await AppMonitorService.syncConfig();
   }
@@ -199,6 +203,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           backgroundColor: _backgroundColor,
           timeLimitOptions: _timeLimitOptions,
           timeExpiredMessage: _timeExpiredMessage,
+          pauseTimerOnLeave: _pauseTimerOnLeave,
         ),
       ),
     );
@@ -210,6 +215,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _backgroundColor = result['backgroundColor'] as Color;
         _timeLimitOptions = List<int>.from(result['timeLimitOptions'] as List);
         _timeExpiredMessage = result['timeExpiredMessage'] as String;
+        _pauseTimerOnLeave = result['pauseTimerOnLeave'] as bool;
       });
       await _saveSettings();
     }

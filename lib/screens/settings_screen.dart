@@ -8,6 +8,7 @@ class SettingsScreen extends StatefulWidget {
   final Color backgroundColor;
   final List<int> timeLimitOptions;
   final String timeExpiredMessage;
+  final bool pauseTimerOnLeave;
 
   const SettingsScreen({
     super.key,
@@ -17,6 +18,7 @@ class SettingsScreen extends StatefulWidget {
     this.timeLimitOptions = const [2, 5, 10],
     this.timeExpiredMessage =
         "Your mindful time is complete. How much more time would you like?",
+    this.pauseTimerOnLeave = false,
   });
 
   @override
@@ -29,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late Color _backgroundColor;
   late List<int> _timeLimitOptions;
   late TextEditingController _timeExpiredMessageController;
+  late bool _pauseTimerOnLeave;
 
   @override
   void initState() {
@@ -41,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _timeExpiredMessageController = TextEditingController(
       text: widget.timeExpiredMessage,
     );
+    _pauseTimerOnLeave = widget.pauseTimerOnLeave;
   }
 
   void _onMessageChanged() {
@@ -85,6 +89,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'backgroundColor': _backgroundColor,
       'timeLimitOptions': _timeLimitOptions,
       'timeExpiredMessage': _timeExpiredMessageController.text.trim(),
+      'pauseTimerOnLeave': _pauseTimerOnLeave,
     });
   }
 
@@ -162,6 +167,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _buildSectionTitle(p, 'Messages'),
               const SizedBox(height: 10),
               _buildMessagesSection(p),
+              const SizedBox(height: 24),
+              _buildSectionTitle(p, 'Advanced'),
+              const SizedBox(height: 10),
+              _buildAdvancedSection(p),
               const SizedBox(height: 24),
               _buildSectionTitle(p, 'Data'),
               const SizedBox(height: 10),
@@ -480,6 +489,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildAdvancedSection(MistPalette p) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pause timer when leaving app',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: p.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Freeze the countdown when you switch apps or lock your screen',
+                  style: TextStyle(fontSize: 13, color: p.inkSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Switch(
+            value: _pauseTimerOnLeave,
+            onChanged: (value) => setState(() => _pauseTimerOnLeave = value),
+          ),
+        ],
       ),
     );
   }
