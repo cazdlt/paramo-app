@@ -58,10 +58,6 @@ echo "3. Instant CPU snapshot:"
 adb -s "$TARGET_DEVICE" shell top -b -n 1 | grep "extra_mind_time" || echo "  (0% / not listed in top)"
 
 echo ""
-echo "4. Accessibility service enabled state:"
-ENABLED_A11Y="$(adb -s "$TARGET_DEVICE" shell settings get secure enabled_accessibility_services | tr -d '\r')"
-if echo "$ENABLED_A11Y" | grep -q "$PKG"; then
-    echo "  ENABLED ($ENABLED_A11Y)"
-else
-    echo "  DISABLED ($ENABLED_A11Y)"
-fi
+echo "4. Usage Access (GET_USAGE_STATS) state:"
+USAGE_STATE="$(adb -s "$TARGET_DEVICE" shell appops get "$PKG" GET_USAGE_STATS | tr -d '\r')"
+echo "  $USAGE_STATE"

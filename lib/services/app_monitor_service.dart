@@ -54,17 +54,17 @@ class AppMonitorService {
     } catch (_) {}
   }
 
-  static Future<bool> isAccessibilityEnabled() async {
+  static Future<bool> isUsageAccessGranted() async {
     try {
-      return await platform.invokeMethod<bool>('isAccessibilityEnabled') ?? false;
+      return await platform.invokeMethod<bool>('isUsageAccessGranted') ?? false;
     } catch (_) {
       return false;
     }
   }
 
-  static Future<void> openAccessibilitySettings() async {
+  static Future<void> openUsageAccessSettings() async {
     try {
-      await platform.invokeMethod('openAccessibilitySettings');
+      await platform.invokeMethod('openUsageAccessSettings');
     } catch (_) {}
   }
 

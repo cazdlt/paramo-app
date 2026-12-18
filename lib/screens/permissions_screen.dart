@@ -14,7 +14,7 @@ class PermissionsScreen extends StatefulWidget {
 
 class _PermissionsScreenState extends State<PermissionsScreen>
     with WidgetsBindingObserver {
-  bool _accessibilityGranted = false;
+  bool _usageAccessGranted = false;
   bool _overlayGranted = false;
   bool _notificationGranted = false;
   bool _exactAlarmGranted = false;
@@ -45,7 +45,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       setState(() => _isChecking = true);
     }
 
-    final accessibility = await AppMonitorService.isAccessibilityEnabled();
+    final usageAccess = await AppMonitorService.isUsageAccessGranted();
     final overlay = await Permission.systemAlertWindow.isGranted;
     final notification = await Permission.notification.isGranted;
     final exactAlarm = await Permission.scheduleExactAlarm.isGranted;
@@ -53,14 +53,14 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     if (!mounted) return;
 
     setState(() {
-      _accessibilityGranted = accessibility;
+      _usageAccessGranted = usageAccess;
       _overlayGranted = overlay;
       _notificationGranted = notification;
       _exactAlarmGranted = exactAlarm;
       _isChecking = false;
     });
 
-    if (_accessibilityGranted &&
+    if (_usageAccessGranted &&
         _overlayGranted &&
         _notificationGranted &&
         _exactAlarmGranted) {
@@ -68,54 +68,13 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     }
   }
 
-  Future<void> _requestAccessibilityPermission() async {
-    final p = MistPalette.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: p.surface,
-          title: Text(
-            'Accessibility Service Disclosure',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: p.ink,
-            ),
-          ),
-          content: Text(
-            'Extra Mind Time uses the Android AccessibilityService API solely to detect when you open one of the apps you selected so it can show your mindful pause screen.\n\n'
-            '• It does not read screen content, text, or passwords.\n'
-            '• It does not collect, store externally, or share any personal data.\n'
-            '• All settings and usage statistics remain locally on your device.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.45,
-              color: p.inkSecondary,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Not now'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Continue to Settings'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (accepted != true) return;
-
+  Future<void> _requestUsageAccessPermission() async {
     try {
-      await AppMonitorService.openAccessibilitySettings();
+      await AppMonitorService.openUsageAccessSettings();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error opening accessibility settings: $e')),
+          SnackBar(content: Text('Error opening usage access settings: $e')),
         );
       }
     }
@@ -148,7 +107,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
     final grantedCount = [
-      _accessibilityGranted,
+      _usageAccessGranted,
       _overlayGranted,
       _notificationGranted,
       _exactAlarmGranted,
@@ -212,13 +171,13 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     const SizedBox(height: 24),
                     _buildPermissionItem(
                       p,
-                      title: 'Accessibility Service',
+                      title: 'Usage Access',
                       description:
-                          'Detects when you open selected apps instantly without background polling.',
+                          'Detects when you open selected apps so your mindful pause screen can appear.',
                       hint:
-                          'If greyed out on Android 13+, open App Info -> 3-dot menu -> Allow restricted settings.',
-                      isGranted: _accessibilityGranted,
-                      onRequest: _requestAccessibilityPermission,
+                          'Find Extra Mind Time in the list and turn on Allow usage tracking.',
+                      isGranted: _usageAccessGranted,
+                      onRequest: _requestUsageAccessPermission,
                     ),
                     const SizedBox(height: 12),
                     _buildPermissionItem(

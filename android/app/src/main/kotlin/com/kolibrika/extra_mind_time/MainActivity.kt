@@ -3,6 +3,7 @@ package com.kolibrika.extra_mind_time
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -64,20 +65,28 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
-                "isAccessibilityEnabled" -> {
+                "isUsageAccessGranted" -> {
                     try {
-                        result.success(AppAccessibilityService.isEnabled(this))
+                        result.success(AppMonitorService.isUsageAccessGranted(this))
                     } catch (e: Exception) {
-                        result.error("ACCESSIBILITY_ERROR", e.message, null)
+                        result.error("USAGE_ACCESS_ERROR", e.message, null)
                     }
                 }
 
-                "openAccessibilitySettings" -> {
+                "openUsageAccessSettings" -> {
                     try {
-                        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                            data = Uri.parse("package:$packageName")
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-                        startActivity(intent)
+                        try {
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                            val fallback = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(fallback)
+                        }
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("SETTINGS_ERROR", e.message, null)

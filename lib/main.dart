@@ -55,11 +55,11 @@ class _InitialScreenState extends State<InitialScreen> {
   Future<void> _checkPermissions() async {
     setState(() => _isLoading = true);
 
-    final accessibilityGranted = await AppMonitorService.isAccessibilityEnabled();
+    final usageAccessGranted = await AppMonitorService.isUsageAccessGranted();
     final overlayGranted = await Permission.systemAlertWindow.isGranted;
 
     setState(() {
-      _hasPermissions = accessibilityGranted && overlayGranted;
+      _hasPermissions = usageAccessGranted && overlayGranted;
       _isLoading = false;
     });
   }

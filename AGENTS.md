@@ -9,7 +9,7 @@ flutter analyze
 flutter build apk --release                 # Release build (with R8 shrinking)
 ./scripts/install_on_phone.sh               # Build & install on physical phone
 ./scripts/install_on_phone.sh --install-only # Install existing release APK
-./scripts/check_phone_perf.sh               # Inspect :monitor RAM, CPU, and Accessibility state
+./scripts/check_phone_perf.sh               # Inspect :monitor RAM, CPU, and Usage Access state
 ./scripts/run_app.sh                        # Auto-launches emulator
 flutter run -d <device_id>                  # Manual run
 ```
@@ -23,8 +23,8 @@ flutter run -d <device_id>                  # Manual run
 
 ## Architecture
 - **Main process (Flutter UI)**: `lib/` handles permissions, app selection, settings, and writes `FlutterSharedPreferences`, then calls `syncConfig` to atomically update `monitor_config.json` and notify `:monitor`.
-- **Isolated `:monitor` process (Kotlin native)**: `AppAccessibilityService.kt`, `AppMonitorService.kt`, `DelayActivity.kt`, `TimeExpiredActivity.kt`, `PauseScreenStyle.kt`, `TimeExpirationReceiver.kt`, and `BootReceiver.kt` all run in `android:process=":monitor"` so Android can evict the Flutter engine when the UI is closed.
-- **Event-driven detection**: `AppAccessibilityService` listens exclusively to `TYPE_WINDOW_STATE_CHANGED` (`canRetrieveWindowContent="false"`) with zero background polling, ignoring SystemUI and the active keyboard (IME).
+- **Isolated `:monitor` process (Kotlin native)**: `AppMonitorService.kt`, `DelayActivity.kt`, `TimeExpiredActivity.kt`, `PauseScreenStyle.kt`, `TimeExpirationReceiver.kt`, and `BootReceiver.kt` all run in `android:process=":monitor"` so Android can evict the Flutter engine when the UI is closed.
+- **Adaptive foreground detection**: `AppMonitorService` polls `UsageStatsManager.queryEvents()` on a background `HandlerThread` (`400 ms` idle, `1000 ms` during an active session, paused on `ACTION_SCREEN_OFF`), ignoring SystemUI and the active keyboard (IME).
 - **Countdown & expiration**: `AppMonitorService` schedules real `AlarmManager` alarms (`TimeExpirationReceiver`) and uses Android's native chronometer notification (`setUsesChronometer(true)` + `setChronometerCountDown(true)` + `setOnlyAlertOnce(true)`), eliminating 1-second loops and per-second `notify()` calls.
 
 ## Critical Patterns
@@ -38,8 +38,8 @@ flutter run -d <device_id>                  # Manual run
 - `startMonitoring`: Syncs config (`isMonitoring = true`) and starts foreground service
 - `stopMonitoring`: Syncs config (`isMonitoring = false`) and stops foreground service
 - `syncConfig`: Syncs config to `monitor_config.json` and sends `ACTION_RELOAD_CONFIG` if active
-- `isAccessibilityEnabled`: Checks `Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES`
-- `openAccessibilitySettings`: Opens Android Accessibility Settings
+- `isUsageAccessGranted`: Checks `AppOpsManager.OPSTR_GET_USAGE_STATS`
+- `openUsageAccessSettings`: Opens Android Usage Access Settings
 - `getLaunchableApps`: Returns launchable apps (`ACTION_MAIN` + `CATEGORY_LAUNCHER`) on a background executor without bitmaps
 - `getAppIcon`: Loads, resizes (`96x96` PNG), and `LruCache`-caches an app icon on demand
 
@@ -61,7 +61,7 @@ flutter run -d <device_id>                  # Manual run
 ## Android 15 & Reliability
 - **Exact Alarms**: Uses `SCHEDULE_EXACT_ALARM` with runtime check `canScheduleExactAlarms()` and fallback to `setAndAllowWhileIdle`.
 - **Service Type**: Uses `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` for API 34+ compliance.
-- **Persistence**: `START_STICKY` in `onStartCommand`, `AppAccessibilityService.onServiceConnected`, and `BootReceiver` resume monitoring after reboot/restart.
+- **Persistence**: `START_STICKY` in `onStartCommand` and `BootReceiver` resume monitoring after reboot/restart.
 - **Lifecycle**: `DelayActivity` and `TimeExpiredActivity` stop `BreathingHaloView` animations and finish themselves in `onStop`.
 
 ## Design System & Theming
