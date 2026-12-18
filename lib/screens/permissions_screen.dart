@@ -69,6 +69,47 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   Future<void> _requestAccessibilityPermission() async {
+    final p = MistPalette.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: p.surface,
+          title: Text(
+            'Accessibility Service Disclosure',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: p.ink,
+            ),
+          ),
+          content: Text(
+            'Extra Mind Time uses the Android AccessibilityService API solely to detect when you open one of the apps you selected so it can show your mindful pause screen.\n\n'
+            '• It does not read screen content, text, or passwords.\n'
+            '• It does not collect, store externally, or share any personal data.\n'
+            '• All settings and usage statistics remain locally on your device.',
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: p.inkSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continue to Settings'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (accepted != true) return;
+
     try {
       await AppMonitorService.openAccessibilitySettings();
     } catch (e) {

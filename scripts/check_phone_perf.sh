@@ -4,7 +4,7 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:$HOME/Library/Android/sdk/platform-tools:$PATH"
 
-PKG="com.example.extra_mind_time"
+PKG="com.kolibrika.extra_mind_time"
 TARGET_DEVICE=""
 
 while [[ $# -gt 0 ]]; do

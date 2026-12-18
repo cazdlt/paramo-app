@@ -1,4 +1,4 @@
-package com.example.extra_mind_time
+package com.kolibrika.extra_mind_time
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -17,7 +17,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.example.extra_mind_time/monitor"
+    private val CHANNEL = "com.kolibrika.extra_mind_time/monitor"
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconCache = object : LruCache<String, ByteArray>(4 * 1024 * 1024) {

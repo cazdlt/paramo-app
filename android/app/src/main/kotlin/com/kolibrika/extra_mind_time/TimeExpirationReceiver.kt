@@ -1,4 +1,4 @@
-package com.example.extra_mind_time
+package com.kolibrika.extra_mind_time
 
 import android.content.BroadcastReceiver
 import android.content.Context
