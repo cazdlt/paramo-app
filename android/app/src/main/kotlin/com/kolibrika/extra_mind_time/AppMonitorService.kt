@@ -68,6 +68,7 @@ class AppMonitorService : Service() {
     private var pollThread: HandlerThread? = null
     private var pollHandler: Handler? = null
     private var usageStatsManager: UsageStatsManager? = null
+    private var sessionSwitchPill: SessionSwitchPill? = null
     @Volatile
     var timeLimitedSession: SessionData? = null
 
@@ -119,6 +120,7 @@ class AppMonitorService : Service() {
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        sessionSwitchPill = SessionSwitchPill(this)
         pollThread = HandlerThread("MonitorPoller", Process.THREAD_PRIORITY_BACKGROUND).apply {
             start()
         }
@@ -278,6 +280,7 @@ class AppMonitorService : Service() {
 
     private fun stopMonitoring() {
         stopPolling()
+        sessionSwitchPill?.dismiss()
         timeLimitedSession?.let { flushSessionUsage(it, System.currentTimeMillis()) }
         isMonitoringActive = false
         isDelayScreenActive = false
@@ -524,6 +527,12 @@ class AppMonitorService : Service() {
                         currentSession.activeSegmentStartMillis = now
                         scheduleExpirationAlarm(currentSession.expiresAtMillis)
                         updateNotification()
+                        if (switchedApp) {
+                            sessionSwitchPill?.show(
+                                currentSession.expiresAtMillis - now,
+                                config.backgroundColor
+                            )
+                        }
                     }
                 } else if (now >= currentSession.expiresAtMillis) {
                     flushSessionUsage(currentSession, now)
@@ -536,6 +545,10 @@ class AppMonitorService : Service() {
                     }
                     if (switchedApp) {
                         updateNotification()
+                        sessionSwitchPill?.show(
+                            currentSession.expiresAtMillis - now,
+                            config.backgroundColor
+                        )
                     }
                 }
             } else if (!currentSession.isPaused) {
@@ -726,6 +739,7 @@ class AppMonitorService : Service() {
         if (session.isPaused) {
             return
         }
+        sessionSwitchPill?.dismiss()
         flushSessionUsage(session, System.currentTimeMillis())
         timeLimitedSession = null
         cancelExpirationAlarm()
@@ -786,6 +800,8 @@ class AppMonitorService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopPolling()
+        sessionSwitchPill?.dismiss()
+        sessionSwitchPill = null
         pollThread?.quitSafely()
         pollThread = null
         pollHandler = null
@@ -835,6 +851,7 @@ class AppMonitorService : Service() {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     stopPolling()
+                    sessionSwitchPill?.dismiss()
                     lastForegroundPackage = null
                     val session = timeLimitedSession ?: return
                     if (!session.isPaused) {
