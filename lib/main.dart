@@ -23,7 +23,7 @@ class MindfulTimeApp extends StatelessWidget {
       builder: (context, themeMode, _) {
         return MaterialApp(
           navigatorKey: navigatorKey,
-          title: 'Extra Mind Time',
+          title: 'Páramo',
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: themeMode,

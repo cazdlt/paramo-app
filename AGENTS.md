@@ -1,4 +1,4 @@
-# AGENTS.md - Extra Mind Time Development Guide
+# AGENTS.md - Páramo Development Guide
 
 Flutter + Kotlin Android app for mindful app usage with delay screens and configurable time limits. API 24+ (`flutter.minSdkVersion`). Optimized for Android 15/16 and mid-range devices.
 
@@ -19,7 +19,7 @@ flutter run -d <device_id>                  # Manual run
 - Android Gradle Plugin `9.3.1`, Gradle `9.5.0`, JDK 17, `compileSdk`/`targetSdk` 36
 - Release builds enable R8 minification (`isMinifyEnabled = true`, `isShrinkResources = true`, `android/app/proguard-rules.pro`)
 - `MonitorConfig.kt`: Atomic JSON config file (`filesDir/monitor_config.json`) shared across the main Flutter process and the isolated `:monitor` process (with one-time fallback migration from `FlutterSharedPreferences`)
-- MethodChannel: `com.example.extra_mind_time/monitor` for Flutter<->Kotlin communication
+- MethodChannel: `com.kolibrika.paramo/monitor` for Flutter<->Kotlin communication
 
 ## Architecture
 - **Main process (Flutter UI)**: `lib/` handles permissions, app selection, settings, and writes `FlutterSharedPreferences`, then calls `syncConfig` to atomically update `monitor_config.json` and notify `:monitor`.
@@ -34,7 +34,7 @@ flutter run -d <device_id>                  # Manual run
 - `MainActivity` converts `FlutterSharedPreferences` into `MonitorConfig`, writes `monitor_config.json` atomically, and sends `ACTION_RELOAD_CONFIG` to `AppMonitorService` if monitoring is active.
 - `:monitor` components read `MonitorConfig.load(context)` instead of reading `SharedPreferences` directly across processes.
 
-### MethodChannel Methods (`com.example.extra_mind_time/monitor`)
+### MethodChannel Methods (`com.kolibrika.paramo/monitor`)
 - `startMonitoring`: Syncs config (`isMonitoring = true`) and starts foreground service
 - `stopMonitoring`: Syncs config (`isMonitoring = false`) and stops foreground service
 - `syncConfig`: Syncs config to `monitor_config.json` and sends `ACTION_RELOAD_CONFIG` if active
@@ -55,8 +55,7 @@ flutter run -d <device_id>                  # Manual run
 - `TimeExpiredActivity` calls `AppMonitorService.getInstance()?.onTimeLimitExtended(packageName, appName, extraMinutes)` directly
 
 ### Broadcast Communication
-- `com.example.extra_mind_time.EXTEND_TIME`: User clicked +1 min in countdown notification (package-scoped explicit broadcast)
-- `com.example.extra_mind_time.CLEAR_STUCK_STATE`: Fallback broadcast if `DelayActivity` is destroyed without notifying the service
+- `com.kolibrika.paramo.CLEAR_STUCK_STATE`: Fallback broadcast if `DelayActivity` is destroyed without notifying the service
 
 ## Android 15 & Reliability
 - **Exact Alarms**: Uses `SCHEDULE_EXACT_ALARM` with runtime check `canScheduleExactAlarms()` and fallback to `setAndAllowWhileIdle`.

@@ -43,8 +43,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-echo "Extra Mind Time - Install on Phone"
-echo "=================================="
+echo "Páramo - Install on Phone"
+echo "========================="
 
 if ! command -v adb &> /dev/null; then
     echo "Error: adb not found in PATH or $HOME/Library/Android/sdk/platform-tools"
@@ -118,7 +118,7 @@ echo ""
 echo "Installation complete."
 echo ""
 echo "Next steps on your phone:"
-echo "  1. Open Extra Mind Time and grant Usage Access, Overlay, Notifications, and Exact Alarms."
+echo "  1. Open Páramo and grant Usage Access, Overlay, Notifications, and Exact Alarms."
 echo "  2. On Android 13+, if Usage Access toggle is greyed out for a sideloaded APK:"
 echo "     App Info -> 3-dot menu (top right) -> Allow restricted settings -> return to Usage Access."
 echo "  3. After starting monitoring, verify memory and CPU with:"

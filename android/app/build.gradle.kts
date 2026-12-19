@@ -15,7 +15,7 @@ if (hasReleaseKeystore) {
 }
 
 android {
-    namespace = "com.kolibrika.extra_mind_time"
+    namespace = "com.kolibrika.paramo"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kolibrika.extra_mind_time"
+        applicationId = "com.kolibrika.paramo"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

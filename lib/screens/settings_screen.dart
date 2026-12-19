@@ -105,7 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: TextStyle(color: p.ink, fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'This will permanently clear all recorded pauses, avoided opens, and app usage history.',
+          'This will permanently clear all recorded breaths, avoided opens, and app usage history.',
           style: TextStyle(color: p.inkSecondary, height: 1.45),
         ),
         actions: [
@@ -152,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 10),
               _buildThemeSelector(p),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Pause duration'),
+              _buildSectionTitle(p, 'Breath duration'),
               const SizedBox(height: 10),
               _buildDelaySection(p),
               const SizedBox(height: 24),
@@ -160,7 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 10),
               _buildTimeLimitsSection(p),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Pause background'),
+              _buildSectionTitle(p, 'Screen background'),
               const SizedBox(height: 10),
               _buildColorSection(p),
               const SizedBox(height: 24),
@@ -396,7 +396,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Choose up to 3 session durations shown after the pause.',
+            'Choose up to 3 session durations shown after your breath.',
             style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
           ),
           const SizedBox(height: 14),
@@ -555,7 +555,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Clear all recorded pauses and usage stats',
+                  'Clear all recorded breaths and usage stats',
                   style: TextStyle(fontSize: 13, color: p.inkSecondary),
                 ),
               ],
@@ -588,7 +588,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Mindful pause message',
+            'Breathing message',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

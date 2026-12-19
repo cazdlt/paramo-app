@@ -11,7 +11,7 @@ class LaunchableApp {
 }
 
 class AppMonitorService {
-  static const platform = MethodChannel('com.kolibrika.extra_mind_time/monitor');
+  static const platform = MethodChannel('com.kolibrika.paramo/monitor');
   static bool _isMonitoring = false;
   static final Map<String, Uint8List?> _iconCache = {};
 

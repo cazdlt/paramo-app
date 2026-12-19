@@ -161,7 +161,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Mindful pauses, avoided opens, and monitored app usage will appear here.',
+            'Breathing moments, avoided opens, and monitored app usage will appear here.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
@@ -257,7 +257,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'In breathing pauses',
+                      'In breathing moments',
                       style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                     ),
                   ],
@@ -600,7 +600,7 @@ class _StatsScreenState extends State<StatsScreen> {
             const SizedBox(height: 8),
           ],
           Text(
-            '${app.avoidedCount}/${app.totalAttempts} avoided  ·  $usageLabel used  ·  $pauseLabel paused',
+            '${app.avoidedCount}/${app.totalAttempts} avoided  ·  $usageLabel used  ·  $pauseLabel breathing',
             style: TextStyle(
               fontSize: 12.5,
               color: p.inkSecondary,

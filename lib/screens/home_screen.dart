@@ -252,14 +252,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final statusSubtitle = _isMonitoring
         ? 'Watching $appCount ${appCount == 1 ? 'app' : 'apps'} quietly'
         : appCount == 0
-        ? 'Choose apps to add a calm pause before opening'
+        ? 'Choose apps to take a breath before opening'
         : 'Ready for $appCount ${appCount == 1 ? 'app' : 'apps'}';
 
     return Scaffold(
       appBar: AppBar(
         title: const Padding(
           padding: EdgeInsets.only(left: 4),
-          child: Text('Extra Mind Time'),
+          child: Text('Páramo'),
         ),
         actions: [
           Padding(
@@ -308,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 28),
               _buildSectionHeader(
                 p,
-                title: 'Your pause',
+                title: 'Breathing screen',
                 actionLabel: 'Adjust',
                 onAction: _navigateToSettings,
               ),
@@ -353,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isMonitoring ? 'Pause active' : 'Pause off',
+                      _isMonitoring ? 'Monitoring active' : 'Monitoring off',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
@@ -380,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 foregroundColor: p.ink,
                 side: BorderSide(color: p.divider, width: 1),
               ),
-              child: const Text('Pause monitoring'),
+              child: const Text('Stop monitoring'),
             )
           else
             FilledButton(
@@ -568,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'In pauses today',
+                    'In breath time today',
                     style: TextStyle(fontSize: 12, color: p.inkTertiary),
                   ),
                 ],
@@ -611,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '$_delaySeconds ${_delaySeconds == 1 ? 'second' : 'seconds'} pause',
+                  '$_delaySeconds ${_delaySeconds == 1 ? 'second' : 'seconds'} breath',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

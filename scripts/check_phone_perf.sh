@@ -4,7 +4,7 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:$HOME/Library/Android/sdk/platform-tools:$PATH"
 
-PKG="com.kolibrika.extra_mind_time"
+PKG="com.kolibrika.paramo"
 TARGET_DEVICE=""
 
 while [[ $# -gt 0 ]]; do
@@ -42,8 +42,8 @@ if [[ -z "$TARGET_DEVICE" ]]; then
     exit 1
 fi
 
-echo "Extra Mind Time - Phone Performance Check ($TARGET_DEVICE)"
-echo "=========================================================="
+echo "Páramo - Phone Performance Check ($TARGET_DEVICE)"
+echo "================================================="
 
 echo ""
 echo "1. Active processes (UI vs :monitor isolation):"
@@ -55,7 +55,7 @@ adb -s "$TARGET_DEVICE" shell dumpsys meminfo "${PKG}:monitor" | grep -E "TOTAL 
 
 echo ""
 echo "3. Instant CPU snapshot:"
-adb -s "$TARGET_DEVICE" shell top -b -n 1 | grep "extra_mind_time" || echo "  (0% / not listed in top)"
+adb -s "$TARGET_DEVICE" shell top -b -n 1 | grep "paramo" || echo "  (0% / not listed in top)"
 
 echo ""
 echo "4. Usage Access (GET_USAGE_STATS) state:"

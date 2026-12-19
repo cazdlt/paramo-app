@@ -1,12 +1,12 @@
 #!/bin/bash
 
-# Extra Mind Time - Quick Start Script
+# Páramo - Quick Start Script
 # This script launches the Android emulator and runs the Flutter app
 
 set -e
 
-echo "🚀 Extra Mind Time - Quick Start"
-echo "================================"
+echo "🚀 Páramo - Quick Start"
+echo "======================="
 echo ""
 
 # Check if Flutter is installed

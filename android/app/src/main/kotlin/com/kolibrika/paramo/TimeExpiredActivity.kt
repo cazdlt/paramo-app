@@ -1,10 +1,9 @@
-package com.kolibrika.extra_mind_time
+package com.kolibrika.paramo
 
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -13,15 +12,14 @@ import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
 
-class DelayActivity : Activity() {
+class TimeExpiredActivity : Activity() {
 
     private var countDownTimer: CountDownTimer? = null
-    private var hasNotifiedService = false
-    private var delayStartMillis: Long = 0L
     private lateinit var haloView: BreathingHaloView
     private lateinit var hintTextView: TextView
-    private lateinit var timeLimitContainer: LinearLayout
+    private lateinit var extendContainer: LinearLayout
     private lateinit var timeLimitButtonsRow: LinearLayout
+    private var hasRecordedOutcome = false
     private var targetPackageName: String? = null
     private var targetAppName: String? = null
     private var timeLimitOptions: List<Int> = emptyList()
@@ -32,23 +30,16 @@ class DelayActivity : Activity() {
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
 
-        delayStartMillis = System.currentTimeMillis()
         targetPackageName = intent.getStringExtra("packageName")
         targetAppName = intent.getStringExtra("appName")
 
-        val hasAllExtras = intent.hasExtra("delaySeconds") &&
-            intent.hasExtra("mindfulMessage") &&
-            intent.hasExtra("backgroundColor") &&
-            intent.hasExtra("timeLimitOptions")
         val fallbackConfig by lazy { MonitorConfig.load(this) }
-
-        val delaySeconds = if (hasAllExtras) {
+        val delaySeconds = if (intent.hasExtra("delaySeconds")) {
             intent.getIntExtra("delaySeconds", 5)
         } else {
             fallbackConfig.delaySeconds
         }
-        val mindfulMessage = intent.getStringExtra("mindfulMessage")
-            ?: fallbackConfig.mindfulMessage
+        val message = intent.getStringExtra("message") ?: fallbackConfig.timeExpiredMessage
         timeLimitOptions = intent.getIntArrayExtra("timeLimitOptions")?.toList()
             ?: fallbackConfig.timeLimitOptions
         val backgroundColor = if (intent.hasExtra("backgroundColor")) {
@@ -57,7 +48,7 @@ class DelayActivity : Activity() {
             fallbackConfig.backgroundColor
         }
 
-        createLayout(mindfulMessage, backgroundColor, delaySeconds)
+        createLayout(message, backgroundColor, delaySeconds)
         startCountdown(delaySeconds)
     }
 
@@ -87,12 +78,12 @@ class DelayActivity : Activity() {
 
         val contextLabel = TextView(this).apply {
             text = if (!targetAppName.isNullOrBlank()) {
-                "Before opening $targetAppName"
+                "Session on $targetAppName"
             } else {
-                "Mindful pause"
+                "Time complete"
             }
             textSize = 14f
-            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
             setTextColor(palette.foregroundMuted)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
@@ -109,7 +100,7 @@ class DelayActivity : Activity() {
         val haloSize = PauseScreenStyle.dp(this, 144f)
         haloView = BreathingHaloView(this, palette.foreground, showProgressArc = true).apply {
             layoutParams = LinearLayout.LayoutParams(haloSize, haloSize).apply {
-                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 28f)
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 28f)
             }
             setLabel(delaySeconds.toString(), 36f)
         }
@@ -118,7 +109,7 @@ class DelayActivity : Activity() {
         val messageTextView = TextView(this).apply {
             text = message
             textSize = 21f
-            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
             setLineSpacing(0f, 1.32f)
             setTextColor(palette.foreground)
             gravity = Gravity.CENTER
@@ -126,7 +117,7 @@ class DelayActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 12f)
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 12f)
             }
         }
         rootLayout.addView(messageTextView)
@@ -134,7 +125,7 @@ class DelayActivity : Activity() {
         hintTextView = TextView(this).apply {
             text = "Take a slow breath"
             textSize = 14f
-            typeface = PauseScreenStyle.font(this@DelayActivity, 400)
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 400)
             setTextColor(palette.foregroundMuted)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
@@ -148,11 +139,11 @@ class DelayActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, 0, 0.85f)
         })
 
-        val stayButton = Button(this).apply {
-            text = "Stay mindful"
+        val stopButton = Button(this).apply {
+            text = "Close app"
             isAllCaps = false
             textSize = 15.5f
-            typeface = PauseScreenStyle.font(this@DelayActivity, 600)
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 600)
             setTextColor(palette.primaryButtonFg)
             stateListAnimator = null
             background = PauseScreenStyle.pillDrawable(
@@ -160,22 +151,22 @@ class DelayActivity : Activity() {
                 rippleColor = palette.rippleColor,
                 radiusPx = pillRadius
             )
-            val vPad = PauseScreenStyle.dp(this@DelayActivity, 15f)
+            val vPad = PauseScreenStyle.dp(this@TimeExpiredActivity, 15f)
             setPadding(0, vPad, 0, vPad)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 14f)
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 14f)
             }
             setOnClickListener {
                 countDownTimer?.cancel()
                 goToHomeScreen()
             }
         }
-        rootLayout.addView(stayButton)
+        rootLayout.addView(stopButton)
 
-        timeLimitContainer = LinearLayout(this).apply {
+        extendContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -185,20 +176,20 @@ class DelayActivity : Activity() {
             alpha = 0f
         }
 
-        val timeLimitLabel = TextView(this).apply {
-            text = "How much time do you need?"
+        val extendLabel = TextView(this).apply {
+            text = "Or add a little more time"
             textSize = 13.5f
-            typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+            typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
             setTextColor(palette.foregroundMuted)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = PauseScreenStyle.dp(this@DelayActivity, 10f)
+                bottomMargin = PauseScreenStyle.dp(this@TimeExpiredActivity, 10f)
             }
         }
-        timeLimitContainer.addView(timeLimitLabel)
+        extendContainer.addView(extendLabel)
 
         timeLimitButtonsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -213,10 +204,10 @@ class DelayActivity : Activity() {
         val strokeWidth = PauseScreenStyle.dp(this, 1f)
         for ((index, minutes) in timeLimitOptions.withIndex()) {
             val button = Button(this).apply {
-                text = "$minutes min"
+                text = "+$minutes min"
                 isAllCaps = false
                 textSize = 14f
-                typeface = PauseScreenStyle.font(this@DelayActivity, 500)
+                typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
                 setTextColor(palette.foreground)
                 stateListAnimator = null
                 background = PauseScreenStyle.pillDrawable(
@@ -226,7 +217,7 @@ class DelayActivity : Activity() {
                     strokeColor = palette.secondaryButtonStroke,
                     strokeWidthPx = strokeWidth
                 )
-                val vPad = PauseScreenStyle.dp(this@DelayActivity, 13f)
+                val vPad = PauseScreenStyle.dp(this@TimeExpiredActivity, 13f)
                 setPadding(0, vPad, 0, vPad)
                 layoutParams = LinearLayout.LayoutParams(
                     0,
@@ -243,15 +234,15 @@ class DelayActivity : Activity() {
             timeLimitButtonsRow.addView(button)
         }
 
-        timeLimitContainer.addView(timeLimitButtonsRow)
-        rootLayout.addView(timeLimitContainer)
+        extendContainer.addView(timeLimitButtonsRow)
+        rootLayout.addView(extendContainer)
 
         setContentView(rootLayout)
         haloView.startBreathing()
     }
 
     private fun startCountdown(seconds: Int) {
-        val totalMillis = seconds * 1000L
+        val totalMillis = seconds.coerceAtLeast(1) * 1000L
 
         countDownTimer = object : CountDownTimer(totalMillis, 50L) {
             override fun onTick(millisUntilFinished: Long) {
@@ -261,12 +252,12 @@ class DelayActivity : Activity() {
             }
 
             override fun onFinish() {
-                haloView.setLabel("0", 36f)
+                haloView.setLabel("0:00", 22f)
                 haloView.setProgress(0f)
-                hintTextView.text = "Choose how you want to continue"
+                hintTextView.text = "Close app or add more time"
 
-                timeLimitContainer.visibility = View.VISIBLE
-                timeLimitContainer.animate().alpha(1f).setDuration(260L).start()
+                extendContainer.visibility = View.VISIBLE
+                extendContainer.animate().alpha(1f).setDuration(260L).start()
                 for (i in 0 until timeLimitButtonsRow.childCount) {
                     val child = timeLimitButtonsRow.getChildAt(i)
                     if (child is Button) {
@@ -278,68 +269,48 @@ class DelayActivity : Activity() {
     }
 
     private fun selectTimeLimit(minutes: Int) {
-        Log.d("DelayActivity", "selectTimeLimit called: minutes=$minutes")
         countDownTimer?.cancel()
-        notifyDelayScreenFinished(isContinue = true, timeLimitMinutes = minutes)
+        hasRecordedOutcome = true
+        haloView.stopBreathing()
+        AppMonitorService.getInstance()?.onTimeLimitExtended(targetPackageName, targetAppName, minutes)
         finish()
     }
 
     private fun goToHomeScreen() {
+        countDownTimer?.cancel()
+        recordClosedIfNeeded()
+        haloView.stopBreathing()
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(homeIntent)
-        notifyDelayScreenFinished(isContinue = false)
         finish()
     }
 
     override fun onStop() {
         super.onStop()
         countDownTimer?.cancel()
+        recordClosedIfNeeded()
         haloView.stopBreathing()
-        notifyDelayScreenFinished(isContinue = false)
         if (!isFinishing) {
             finish()
         }
+    }
+
+    private fun recordClosedIfNeeded() {
+        if (hasRecordedOutcome) return
+        hasRecordedOutcome = true
+        AppMonitorService.getInstance()?.onTimeExpiredClosed(targetPackageName, targetAppName)
     }
 
     override fun onDestroy() {
         super.onDestroy()
         countDownTimer?.cancel()
         haloView.stopBreathing()
-        if (!hasNotifiedService) {
-            val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)
-            sendBroadcast(intent)
-        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-    }
-
-    private fun notifyDelayScreenFinished(isContinue: Boolean = false, timeLimitMinutes: Int = 0) {
-        if (hasNotifiedService) return
-        hasNotifiedService = true
-
-        val pauseDurationMs = if (delayStartMillis > 0L) {
-            (System.currentTimeMillis() - delayStartMillis).coerceIn(0L, 120_000L)
-        } else {
-            0L
-        }
-
-        val service = AppMonitorService.getInstance()
-        if (service != null) {
-            service.onDelayScreenFinished(
-                packageName = targetPackageName,
-                appName = targetAppName,
-                timeLimitMinutes = timeLimitMinutes,
-                isStayingMindful = !isContinue,
-                pauseDurationMs = pauseDurationMs
-            )
-        } else {
-            val intent = Intent(AppMonitorService.ACTION_CLEAR_STUCK_STATE).setPackage(packageName)
-            sendBroadcast(intent)
-        }
     }
 }

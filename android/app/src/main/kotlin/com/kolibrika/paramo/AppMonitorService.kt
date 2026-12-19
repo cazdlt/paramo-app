@@ -1,4 +1,4 @@
-package com.kolibrika.extra_mind_time
+package com.kolibrika.paramo
 
 import android.app.AlarmManager
 import android.app.AppOpsManager
@@ -83,10 +83,10 @@ class AppMonitorService : Service() {
         private const val POLL_SESSION_INTERVAL_MS = 1000L
         private const val INITIAL_LOOKBACK_MS = 2000L
 
-        const val ACTION_START_MONITORING = "com.kolibrika.extra_mind_time.START_MONITORING"
-        const val ACTION_STOP_MONITORING = "com.kolibrika.extra_mind_time.STOP_MONITORING"
-        const val ACTION_RELOAD_CONFIG = "com.kolibrika.extra_mind_time.RELOAD_CONFIG"
-        const val ACTION_CLEAR_STUCK_STATE = "com.kolibrika.extra_mind_time.CLEAR_STUCK_STATE"
+        const val ACTION_START_MONITORING = "com.kolibrika.paramo.START_MONITORING"
+        const val ACTION_STOP_MONITORING = "com.kolibrika.paramo.STOP_MONITORING"
+        const val ACTION_RELOAD_CONFIG = "com.kolibrika.paramo.RELOAD_CONFIG"
+        const val ACTION_CLEAR_STUCK_STATE = "com.kolibrika.paramo.CLEAR_STUCK_STATE"
 
         @Volatile
         private var instance: AppMonitorService? = null
@@ -244,7 +244,7 @@ class AppMonitorService : Service() {
                 builder
                     .setShowWhen(false)
                     .setUsesChronometer(false)
-                    .setContentTitle("Extra Mind Time Active")
+                    .setContentTitle("Páramo Active")
                     .setContentText("Monitoring ${config.selectedApps.size} apps")
             }
             return builder.build()

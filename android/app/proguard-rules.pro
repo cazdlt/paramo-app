@@ -1,1 +1,1 @@
--keep class com.kolibrika.extra_mind_time.** { *; }
+-keep class com.kolibrika.paramo.** { *; }

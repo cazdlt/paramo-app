@@ -1,5 +1,5 @@
-name: extra_mind_time
-description: "Mindful app usage with customizable pause screens and session time limits."
+name: paramo
+description: "Mindful screen time with breathing delays and session time limits."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev

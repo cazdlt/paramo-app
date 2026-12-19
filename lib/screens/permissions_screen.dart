@@ -147,12 +147,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Welcome to Extra Mind Time',
+                      'Welcome to Páramo',
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Allow these four Android permissions so pauses can appear smoothly when you open a selected app.',
+                      'Allow these four Android permissions so your breathing screen can appear smoothly when you open a selected app.',
                       style: TextStyle(
                         fontSize: 14.5,
                         height: 1.5,
@@ -173,9 +173,9 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       p,
                       title: 'Usage Access',
                       description:
-                          'Detects when you open selected apps so your mindful pause screen can appear.',
+                          'Detects when you open selected apps so your breathing screen can appear.',
                       hint:
-                          'Find Extra Mind Time in the list and turn on Allow usage tracking.',
+                          'Find Páramo in the list and turn on Allow usage tracking.',
                       isGranted: _usageAccessGranted,
                       onRequest: _requestUsageAccessPermission,
                     ),
@@ -184,7 +184,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       p,
                       title: 'Display Over Other Apps',
                       description:
-                          'Shows the mindful pause screen before a monitored app opens.',
+                          'Shows the breathing screen before a monitored app opens.',
                       isGranted: _overlayGranted,
                       onRequest: _requestOverlayPermission,
                     ),
