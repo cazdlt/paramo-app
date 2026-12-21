@@ -2,12 +2,15 @@ package com.kolibrika.paramo
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Space
@@ -25,12 +28,14 @@ class DelayActivity : Activity() {
     private var targetPackageName: String? = null
     private var targetAppName: String? = null
     private var timeLimitOptions: List<Int> = emptyList()
+    private var backInvokedCallback: OnBackInvokedCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         @Suppress("DEPRECATION")
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        registerBackHandler()
 
         delayStartMillis = System.currentTimeMillis()
         targetPackageName = intent.getStringExtra("packageName")
@@ -306,6 +311,12 @@ class DelayActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            backInvokedCallback?.let {
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
+            }
+            backInvokedCallback = null
+        }
         countDownTimer?.cancel()
         haloView.stopBreathing()
         if (!hasNotifiedService) {
@@ -314,8 +325,28 @@ class DelayActivity : Activity() {
         }
     }
 
+    private fun registerBackHandler() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val callback = OnBackInvokedCallback {
+                handleBackNavigation()
+            }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                callback
+            )
+            backInvokedCallback = callback
+        }
+    }
+
+    private fun handleBackNavigation() {
+        if (isFinishing) return
+        countDownTimer?.cancel()
+        goToHomeScreen()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        handleBackNavigation()
     }
 
     private fun notifyDelayScreenFinished(isContinue: Boolean = false, timeLimitMinutes: Int = 0) {
