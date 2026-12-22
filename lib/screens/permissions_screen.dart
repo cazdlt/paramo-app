@@ -60,11 +60,10 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       _isChecking = false;
     });
 
-    if (_usageAccessGranted &&
-        _overlayGranted &&
-        _notificationGranted &&
-        _exactAlarmGranted) {
-      widget.onPermissionsGranted();
+    if (_usageAccessGranted && _overlayGranted) {
+      if (_notificationGranted && _exactAlarmGranted) {
+        widget.onPermissionsGranted();
+      }
     }
   }
 
@@ -106,12 +105,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
-    final grantedCount = [
+    final requiredCount = [
       _usageAccessGranted,
       _overlayGranted,
-      _notificationGranted,
-      _exactAlarmGranted,
     ].where((v) => v).length;
+
+    final requiredReady = _usageAccessGranted && _overlayGranted;
 
     return Scaffold(
       body: SafeArea(
@@ -152,7 +151,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Allow these four Android permissions so your breathing screen can appear smoothly when you open a selected app.',
+                      'Allow the two required permissions to start using Páramo. The two optional ones are recommended for the best experience, and you can skip them anytime.',
                       style: TextStyle(
                         fontSize: 14.5,
                         height: 1.5,
@@ -161,7 +160,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '$grantedCount of 4 ready',
+                      '$requiredCount of 2 required ready',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -169,6 +168,15 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       ),
                     ),
                     const SizedBox(height: 24),
+                    Text(
+                      'Required',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: p.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     _buildPermissionItem(
                       p,
                       title: 'Usage Access',
@@ -188,12 +196,23 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       isGranted: _overlayGranted,
                       onRequest: _requestOverlayPermission,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 22),
+                    Text(
+                      'Recommended (optional)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: p.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     _buildPermissionItem(
                       p,
                       title: 'Notifications',
                       description:
-                          'Keeps the lightweight monitoring service active and shows your remaining time.',
+                          'Shows your remaining session time in the status bar.',
+                      hint:
+                          'If skipped, monitoring still runs normally without the countdown notification.',
                       isGranted: _notificationGranted,
                       onRequest: _requestNotificationPermission,
                     ),
@@ -202,15 +221,21 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       p,
                       title: 'Exact Alarms',
                       description:
-                          'Triggers your time limit reminder right when your session ends.',
+                          'Triggers your time limit reminder at the exact second your session ends.',
+                      hint:
+                          'If skipped, reminders still work, though they may arrive a little late when your phone is resting.',
                       isGranted: _exactAlarmGranted,
                       onRequest: _requestExactAlarmPermission,
                     ),
-                    if (grantedCount == 4) ...[
+                    if (requiredReady) ...[
                       const SizedBox(height: 28),
                       FilledButton(
                         onPressed: widget.onPermissionsGranted,
-                        child: const Text('Continue'),
+                        child: Text(
+                          (_notificationGranted && _exactAlarmGranted)
+                              ? 'Continue'
+                              : 'Continue without optional',
+                        ),
                       ),
                     ],
                   ],

@@ -16,8 +16,8 @@ flutter run -d <device_id>                  # Manual run
 
 ## Tech Stack
 - Flutter 3.50.1+ (`Dart 3.14.0+`, `package:material_ui/material_ui.dart`) + Kotlin (`2.4.20`)
-- Android Gradle Plugin `9.3.1`, Gradle `9.5.0`, JDK 17, `compileSdk`/`targetSdk` 36
-- Release builds enable R8 minification (`isMinifyEnabled = true`, `isShrinkResources = true`, `android/app/proguard-rules.pro`)
+- Android Gradle Plugin `9.3.1`, Gradle `9.5.0`, JDK 17, `compileSdk` 37 / `targetSdk` `flutter.targetSdkVersion` (36)
+- Release builds require `android/key.properties` (explicit `GradleException` if missing) and enable R8 minification (`isMinifyEnabled = true`, `isShrinkResources = true`, `android/app/proguard-rules.pro` keeps only the 6 Android entry points and strips `Log.v`/`Log.d`)
 - `MonitorConfig.kt`: Atomic JSON config file (`filesDir/monitor_config.json`) shared across the main Flutter process and the isolated `:monitor` process (with one-time fallback migration from `FlutterSharedPreferences`)
 - MethodChannel: `com.kolibrika.paramo/monitor` for Flutter<->Kotlin communication
 
@@ -58,10 +58,18 @@ flutter run -d <device_id>                  # Manual run
 - `com.kolibrika.paramo.CLEAR_STUCK_STATE`: Fallback broadcast if `DelayActivity` is destroyed without notifying the service
 
 ## Android 15 & Reliability
+- **Permissions UX (`PermissionsScreen`)**: Grouped into **Required** (`Usage Access`, `Display Over Other Apps`) and **Recommended (optional)** (`Notifications`, `Exact Alarms`) with explicit copy explaining what happens if skipped. `Continue` appears once both required permissions are granted.
+- **Package Visibility & Backup**: Uses `<queries>` (`ACTION_MAIN` + `CATEGORY_LAUNCHER`) instead of `QUERY_ALL_PACKAGES`, `android:roundIcon="@mipmap/ic_launcher_round"`, and `android:allowBackup="false"` (100% local, avoids restoring `is_monitoring = true` on a new device without permissions).
 - **Exact Alarms**: Uses `SCHEDULE_EXACT_ALARM` with runtime check `canScheduleExactAlarms()` and fallback to `setAndAllowWhileIdle`.
-- **Service Type**: Uses `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` for API 34+ compliance.
+- **Service Type & Notification**: Uses `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` for API 34+ compliance and monochrome vector icon `res/drawable/ic_stat_paramo.xml`.
 - **Persistence**: `START_STICKY` in `onStartCommand` and `BootReceiver` resume monitoring after reboot/restart.
 - **Lifecycle**: `DelayActivity` and `TimeExpiredActivity` stop `BreathingHaloView` animations and finish themselves in `onStop`.
+- **App Search (`AppSelectionScreen`)**: Ranked relevance matching (exact name > startsWith > word startsWith > name contains > package contains).
+
+## Website & Privacy Policy (Cloudflare Workers)
+- **Worker**: `paramo-site` (Cloudflare account `strtchy`, zone `kolibrika.com`), source versioned in `site/worker.js` and `site/wrangler.jsonc`.
+- **URLs**: `https://paramo.kolibrika.com/` (landing), `https://paramo.kolibrika.com/privacy` (ES), `https://paramo.kolibrika.com/privacy/en` (EN).
+- Keep `/privacy` and `/privacy/en` aligned with `AndroidManifest.xml` (currently `<queries>` instead of `QUERY_ALL_PACKAGES`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`, and `android:allowBackup="false"`).
 
 ## Design System & Theming
 - **Palette & Tokens (`lib/theme/app_theme.dart`)**: `MistPalette` (`ThemeExtension`) defines Light (`#EFF2EE` canvas, `#F8FAF7` surface, `#2C463B` accent) and Dark (`#101613` canvas, `#18211D` surface, `#9CC2B0` accent) mineral tokens. No heavy card elevations or decorative icons/emojis.

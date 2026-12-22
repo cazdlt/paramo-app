@@ -11,7 +11,7 @@ Permiso `INTERNET` en release: **no solicitado** (solo presente en manifests de 
 
 El proyecto ya cuenta con `android/app/release.keystore` y `build.gradle.kts` ya está preparado para leer `android/key.properties` (ignorado en git). R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) ya está habilitado.
 
-**Estado actual:** falta crear `android/key.properties` y recompilar `app-release.aab` (el `.aab` actual en `build/app/outputs/bundle/release/` es previo a los últimos commits y fue firmado con la llave `debug`).
+**Estado actual:** ya se generó un keystore nuevo (`PKCS12`, RSA 2048, alias `upload`, DN `CN=ZDLT Labs, O=ZDLT Labs, L=Bogota, C=CO`), se creó `android/key.properties` (`chmod 600`, ignorado en git), ambos quedaron respaldados en 1Password (vault `Personal`), y `build/app/outputs/bundle/release/app-release.aab` ya quedó compilado y verificado (`jar verified.`, firma `ZDLT Labs`).
 
 1. Si necesitas verificar el alias del keystore existente:
    ```bash
@@ -37,14 +37,17 @@ El proyecto ya cuenta con `android/app/release.keystore` y `build.gradle.kts` ya
 
 ---
 
-## 2. Política de Privacidad (URL pública obligatoria)
+## 2. Política de Privacidad (URL pública lista)
 
-Google Play exige una URL pública (por ejemplo en tu dominio `kolibrika` o GitHub Pages) para la ficha de la tienda.
+Ya está publicada en Cloudflare Workers (`paramo-site`, cuenta `strtchy` / zona `kolibrika.com`, código versionado en `site/worker.js` y `site/wrangler.jsonc`):
+- **Landing:** `https://paramo.kolibrika.com/`
+- **Política (ES):** `https://paramo.kolibrika.com/privacy`
+- **Política (EN):** `https://paramo.kolibrika.com/privacy/en`
 
-### Borrador listo para publicar
+### Contenido publicado (resumen)
 
 > **Política de Privacidad — Páramo**
-> Última actualización: [FECHA]
+> Última actualización: 18 de diciembre de 2026
 >
 > Páramo es una aplicación de bienestar digital desarrollada por ZDLT Labs. La aplicación funciona de manera 100 % local en tu dispositivo y ni siquiera solicita el permiso `INTERNET` en su versión de producción.
 >
@@ -55,14 +58,14 @@ Google Play exige una URL pública (por ejemplo en tu dominio `kolibrika` o GitH
 > **Permisos del sistema y su uso local**
 > - **Acceso de uso (`PACKAGE_USAGE_STATS`):** se utiliza únicamente en el dispositivo para detectar qué aplicación está en primer plano (`UsageStatsManager.queryEvents()`) y mostrar la pantalla de pausa consciente cuando abres una app que tú seleccionaste.
 > - **Mostrar sobre otras apps (`SYSTEM_ALERT_WINDOW`):** permite mostrar las pantallas de pausa/tiempo agotado y el recordatorio flotante discreto al cambiar de app durante una sesión activa.
-> - **Lista de aplicaciones (`QUERY_ALL_PACKAGES`):** se usa localmente para poblar el selector de apps lanzables que el usuario decide monitorear.
+> - **Lista de aplicaciones (sin `QUERY_ALL_PACKAGES`):** se consulta localmente mediante `<queries>` (`ACTION_MAIN` + `CATEGORY_LAUNCHER`) únicamente para poblar el selector de apps lanzables que el usuario decide monitorear.
 > - **Servicio en primer plano (`FOREGROUND_SERVICE_SPECIAL_USE`), Notificaciones (`POST_NOTIFICATIONS`), Alarmas exactas (`SCHEDULE_EXACT_ALARM`) y Arranque (`RECEIVE_BOOT_COMPLETED`):** mantienen el servicio ligero de monitoreo iniciado por el usuario, muestran el temporizador de la sesión activa, disparan el recordatorio exacto al finalizar el tiempo y reanudan el monitoreo tras reiniciar el dispositivo.
 >
 > **Almacenamiento local**
-> Tu lista de aplicaciones seleccionadas, configuración de pausas (`monitor_config.json` y preferencias locales) y estadísticas de sesiones (base SQLite local `mindful_stats.db`) se guardan exclusivamente en tu dispositivo. Puedes borrar las estadísticas desde Ajustes o eliminar todos los datos desinstalando la aplicación.
+> Tu lista de aplicaciones seleccionadas, configuración de pausas (`monitor_config.json` y preferencias locales) y estadísticas de sesiones (base SQLite local `mindful_stats.db`) se guardan exclusivamente en tu dispositivo (`android:allowBackup="false"` para evitar copias en la nube y restaurar `is_monitoring = true` sin permisos en otro equipo). Puedes borrar las estadísticas desde Ajustes o eliminar todos los datos desinstalando la aplicación.
 >
 > **Contacto**
-> Para dudas sobre esta política, escribe a: [TU_CORREO_DE_SOPORTE]
+> Para dudas sobre esta política, escribe a: `zdlt.kolibrika@gmail.com`
 
 ---
 
@@ -70,9 +73,8 @@ Google Play exige una URL pública (por ejemplo en tu dominio `kolibrika` o GitH
 
 La app ya **no** usa `AccessibilityService` (fue reemplazado por polling adaptativo con `UsageStatsManager`), por lo que ya no aplica la declaración ni el video obligatorio de Accesibilidad.
 
-### A. `QUERY_ALL_PACKAGES`
-- **Justificación sugerida:**
-  > The app allows the user to choose which installed applications they want to monitor with mindful pauses. It queries launchable apps (`ACTION_MAIN` + `CATEGORY_LAUNCHER`) locally on the device solely to populate the app selection list. No installed-app inventory is ever transmitted off the device, and the release build does not even declare the `INTERNET` permission.
+### A. Visibilidad de apps (`<queries>`)
+- Ya **no** se solicita `QUERY_ALL_PACKAGES` en `AndroidManifest.xml`; se reemplazó por un bloque `<queries>` limitado a apps lanzables (`ACTION_MAIN` + `CATEGORY_LAUNCHER`), por lo que no se requiere declaración especial en Play Console.
 
 ### B. `FOREGROUND_SERVICE_SPECIAL_USE`
 - **Justificación sugerida:**
@@ -99,10 +101,24 @@ La app ya **no** usa `AccessibilityService` (fue reemplazado por polling adaptat
 ## 4. Activos gráficos y ficha de tienda
 
 Preparar y subir en **Crecimiento > Presencia en Google Play Store > Ficha de Play Store**:
-- **Ícono de la app:** 512 × 512 px, PNG de 32 bits (8 bits por canal) y sin esquinas transparentes.
-  - *Nota:* el archivo `logo.png` actual del repo es 512 × 512 pero está en PNG de 16 bits por canal (`color_type=6`) y ya trae esquinas redondeadas preaplicadas sobre fondo blanco. Para la ficha de Play Store conviene exportarlo como PNG de 8 bits/canal (32 bits RGBA o RGB opaco) y a cuadrado completo sin esquinas redondeadas, ya que Google Play aplica su propia máscara.
-- **Gráfico de funciones (Feature Graphic):** 1024 × 500 px (PNG o JPEG).
-- **Capturas de pantalla de teléfono:** mínimo 2 (recomendado 4–6, relación 16:9 o 9:16, mostrando permisos, selector de apps, pantalla de pausa con el halo respiratorio, recordatorio flotante de sesión y estadísticas).
+- **Ícono de la app:** 512 × 512 px, PNG de 32 bits (8 bits por canal) a cuadrado completo (sin esquinas redondeadas preaplicadas, Google Play aplica su propia máscara).
+  - **Listo:** arte master en `store_assets/logo_master.png` (1024 × 1024, acuarela de frailejón con sol de páramo) y todos los derivados generados:
+    - `store_assets/icon_512.png` (512 × 512 cuadrado completo para Play Console)
+    - `logo.png` (512 × 512 circular para preview del repo)
+    - `android/app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` (circulares 48–192 px)
+    - `android/app/src/main/res/drawable/ic_launcher_{background,foreground}.png` (432 × 432 con encuadre en zona segura 72dp/108dp y bleed de paralaje para `mipmap-anydpi-v26/ic_launcher*.xml`)
+  - Para regenerar todos los íconos si cambia el master (`store_assets/logo_master.png` o un `.svg`):
+    ```bash
+    ./scripts/svg_to_android_icons.sh
+    ```
+    *(Para generar solo el ícono de Play Store: `./scripts/svg_to_android_icons.sh --store-only`.)*
+- **Gráfico de funciones (Feature Graphic):** 1024 × 500 px, PNG RGB sin transparencia.
+  - **Listo:** `store_assets/feature_graphic_en.png` y `store_assets/feature_graphic_es.png` (versión clara, acuarela continua con `Plus Jakarta Sans` y `MistPalette.light`).
+  - Para regenerar:
+    ```bash
+    uv run --offline --with pillow python scripts/generate_feature_graphic.py
+    ```
+- **Capturas de pantalla de teléfono (pendiente):** mínimo 2 (recomendado 4–6, relación 16:9 o 9:16, mostrando permisos, selector de apps, pantalla de respiración con el halo, recordatorio flotante de sesión y estadísticas).
 - **Título en Play Store (máx. 30 caracteres):**
   - **EN (predeterminado):** `Páramo: Mindful Screen Time` *(27 caracteres)*
   - **ES (`es-419` / `es-ES`):** `Páramo: Tiempo de pantalla` *(26 caracteres)* o `Páramo: Menos tiempo de uso` *(27 caracteres)*
@@ -123,7 +139,7 @@ Preparar y subir en **Crecimiento > Presencia en Google Play Store > Ficha de Pl
    - **Clasificación de contenido (IARC):** completa el cuestionario (Productividad / Bienestar digital, sin violencia ni compras).
    - **Público objetivo:** selecciona mayores de 13/18 años según corresponda (no dirigida a niños).
    - **Seguridad de los datos (Data Safety):** indica que no recopilas ni compartes datos de usuario.
-   - **Declaraciones de permisos:** completa `QUERY_ALL_PACKAGES`, `FOREGROUND_SERVICE_SPECIAL_USE` y `SCHEDULE_EXACT_ALARM` usando los textos de la sección 3.
+   - **Declaraciones de permisos:** completa `FOREGROUND_SERVICE_SPECIAL_USE` y `SCHEDULE_EXACT_ALARM` usando los textos de la sección 3 (ya no aplica `QUERY_ALL_PACKAGES`).
 3. **Ficha de Play Store:** sube el ícono (512 × 512 corregido), gráfico de funciones, capturas y descripciones de la sección 4.
 4. **Prueba cerrada (obligatoria con cuenta personal):**
    - Ve a **Pruebas > Prueba cerrada > Crear pista**, sube `app-release.aab` firmado y agrega una lista de correos de al menos **12 testers**.

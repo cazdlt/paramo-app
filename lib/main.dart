@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/permissions_screen.dart';
+import 'screens/intro_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/app_monitor_service.dart';
 import 'theme/app_theme.dart';
@@ -45,6 +48,7 @@ class InitialScreen extends StatefulWidget {
 class _InitialScreenState extends State<InitialScreen> {
   bool _isLoading = true;
   bool _hasPermissions = false;
+  bool _hasSeenIntro = false;
 
   @override
   void initState() {
@@ -57,9 +61,23 @@ class _InitialScreenState extends State<InitialScreen> {
 
     final usageAccessGranted = await AppMonitorService.isUsageAccessGranted();
     final overlayGranted = await Permission.systemAlertWindow.isGranted;
+    final prefs = await SharedPreferences.getInstance();
+    var hasSeenIntro = prefs.getBool('has_seen_intro') ?? false;
+    if (!hasSeenIntro) {
+      final appsJson = prefs.getString('selected_apps');
+      if (appsJson != null) {
+        final decoded = json.decode(appsJson);
+        if (decoded is List && decoded.isNotEmpty) {
+          hasSeenIntro = true;
+          await prefs.setBool('has_seen_intro', true);
+        }
+      }
+    }
 
+    if (!mounted) return;
     setState(() {
       _hasPermissions = usageAccessGranted && overlayGranted;
+      _hasSeenIntro = hasSeenIntro;
       _isLoading = false;
     });
   }
@@ -87,6 +105,16 @@ class _InitialScreenState extends State<InitialScreen> {
         onPermissionsGranted: () {
           setState(() {
             _hasPermissions = true;
+          });
+        },
+      );
+    }
+
+    if (!_hasSeenIntro) {
+      return IntroScreen(
+        onComplete: () {
+          setState(() {
+            _hasSeenIntro = true;
           });
         },
       );

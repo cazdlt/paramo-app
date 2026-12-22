@@ -79,18 +79,42 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
     List<LaunchableApp> apps,
     String query,
   ) {
-    if (query.isEmpty) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
       return apps;
     }
 
-    final queryLower = query.toLowerCase();
-    return apps
-        .where(
-          (app) =>
-              app.name.toLowerCase().contains(queryLower) ||
-              app.packageName.toLowerCase().contains(queryLower),
-        )
-        .toList();
+    final queryLower = trimmed.toLowerCase();
+    final matches = <({LaunchableApp app, int rank})>[];
+    for (final app in apps) {
+      final nameLower = app.name.toLowerCase();
+      final pkgLower = app.packageName.toLowerCase();
+      final int rank;
+      if (nameLower == queryLower) {
+        rank = 0;
+      } else if (nameLower.startsWith(queryLower)) {
+        rank = 1;
+      } else if (nameLower.split(RegExp(r'\s+')).any((w) => w.startsWith(queryLower))) {
+        rank = 2;
+      } else if (nameLower.contains(queryLower)) {
+        rank = 3;
+      } else if (pkgLower.contains(queryLower)) {
+        rank = 4;
+      } else {
+        continue;
+      }
+      matches.add((app: app, rank: rank));
+    }
+
+    matches.sort((a, b) {
+      if (a.rank != b.rank) return a.rank.compareTo(b.rank);
+      final aSel = _selectedPackages.contains(a.app.packageName);
+      final bSel = _selectedPackages.contains(b.app.packageName);
+      if (aSel != bSel) return aSel ? -1 : 1;
+      return a.app.name.toLowerCase().compareTo(b.app.name.toLowerCase());
+    });
+
+    return matches.map((entry) => entry.app).toList();
   }
 
   void _updateSearch(String value) {
