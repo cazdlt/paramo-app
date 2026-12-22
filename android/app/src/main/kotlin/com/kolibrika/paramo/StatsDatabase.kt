@@ -16,6 +16,11 @@ class StatsDatabase private constructor(context: Context) :
         setWriteAheadLoggingEnabled(true)
     }
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.rawQuery("PRAGMA busy_timeout = 3000", null).use { it.moveToFirst() }
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """

@@ -47,7 +47,7 @@ Ya está publicada en Cloudflare Workers (`paramo-site`, cuenta `strtchy` / zona
 ### Contenido publicado (resumen)
 
 > **Política de Privacidad — Páramo**
-> Última actualización: 18 de diciembre de 2026
+> Última actualización: 21 de diciembre de 2026
 >
 > Páramo es una aplicación de bienestar digital desarrollada por ZDLT Labs. La aplicación funciona de manera 100 % local en tu dispositivo y ni siquiera solicita el permiso `INTERNET` en su versión de producción.
 >
@@ -78,7 +78,7 @@ La app ya **no** usa `AccessibilityService` (fue reemplazado por polling adaptat
 
 ### B. `FOREGROUND_SERVICE_SPECIAL_USE`
 - **Justificación sugerida:**
-  > Maintains lightweight, user-initiated foreground-app monitoring using `UsageStatsManager` (`400 ms` idle, `1000 ms` during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
+  > Maintains lightweight, user-initiated foreground-app monitoring using `UsageStatsManager` (`250 ms` idle, `1000 ms` during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
 
 ### C. `SCHEDULE_EXACT_ALARM`
 - **Justificación sugerida:**

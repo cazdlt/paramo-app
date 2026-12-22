@@ -17,8 +17,11 @@ class BootReceiver : BroadcastReceiver() {
             
             val config = MonitorConfig.load(context)
             val isMonitoring = config.isMonitoring
-            
-            if (isMonitoring) {
+            val hasApps = config.selectedApps.isNotEmpty()
+            val hasPermissions = AppMonitorService.isUsageAccessGranted(context) &&
+                AppMonitorService.isOverlayPermissionGranted(context)
+
+            if (isMonitoring && hasApps && hasPermissions) {
                 Log.d(TAG, "Monitoring was enabled, starting AppMonitorService")
                 val serviceIntent = Intent(context, AppMonitorService::class.java).apply {
                     action = AppMonitorService.ACTION_START_MONITORING
@@ -34,7 +37,7 @@ class BootReceiver : BroadcastReceiver() {
                     Log.e(TAG, "Failed to start service from boot: ${e.message}")
                 }
             } else {
-                Log.d(TAG, "Monitoring was not enabled, doing nothing")
+                Log.d(TAG, "Monitoring skipped on boot (enabled=$isMonitoring, apps=$hasApps, perms=$hasPermissions)")
             }
         }
     }

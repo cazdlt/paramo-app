@@ -31,11 +31,13 @@ class IconStorage {
           .cast<File>()
           .toList();
 
+      final sanitizedActive = activePackages.map(_sanitizePackageName).toSet();
       for (final file in files) {
         final filename = file.path.split('/').last;
-        if (filename.startsWith(_iconPrefix)) {
-          final packageName = _extractPackageName(filename);
-          if (!activePackages.contains(packageName)) {
+        if (filename.startsWith(_iconPrefix) && filename.endsWith('.png')) {
+          final sanitizedName = filename
+              .substring(_iconPrefix.length, filename.length - 4);
+          if (!sanitizedActive.contains(sanitizedName)) {
             await file.delete();
           }
         }
@@ -45,10 +47,5 @@ class IconStorage {
 
   static String _sanitizePackageName(String packageName) {
     return packageName.replaceAll('.', '_').replaceAll('-', '_');
-  }
-
-  static String _extractPackageName(String filename) {
-    final withoutPrefix = filename.replaceFirst(_iconPrefix, '');
-    return withoutPrefix.replaceFirst('.png', '').replaceAll('_', '.');
   }
 }
