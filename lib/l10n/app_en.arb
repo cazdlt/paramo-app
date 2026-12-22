@@ -1,0 +1,245 @@
+{
+  "@@locale": "en",
+  "appName": "Páramo",
+  "defaultMindfulMessage": "Take a moment to breathe and be present.",
+  "defaultTimeExpiredMessage": "Your mindful time is complete. How much more time would you like?",
+
+  "settings": "Settings",
+  "stats": "Stats",
+  "today": "Today",
+  "add": "Add",
+  "edit": "Edit",
+  "adjust": "Adjust",
+  "cancel": "Cancel",
+  "reset": "Reset",
+  "save": "Save",
+  "saving": "Saving...",
+  "saveCount": "Save ({count})",
+  "@saveCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "clear": "Clear",
+  "enable": "Enable",
+  "ready": "Ready",
+  "continueAction": "Continue",
+  "continueWithoutOptional": "Continue without optional",
+
+  "homeWatchingApps": "{count, plural, =1{Watching 1 app quietly} other{Watching {count} apps quietly}}",
+  "@homeWatchingApps": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "homeChooseAppsSubtitle": "Choose apps to take a breath before opening",
+  "homeReadyForApps": "{count, plural, =1{Ready for 1 app} other{Ready for {count} apps}}",
+  "@homeReadyForApps": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "homeMonitoringActive": "Monitoring active",
+  "homeMonitoringOff": "Monitoring off",
+  "homeStopMonitoring": "Stop monitoring",
+  "homeStartMonitoring": "Start monitoring",
+  "homeMonitoredApps": "Monitored apps",
+  "homeNoAppsSelected": "No apps selected yet",
+  "homeNoAppsSelectedHint": "Tap here to choose the apps you want a moment before opening.",
+  "homeBreathingScreen": "Breathing screen",
+  "homeNoLimits": "No limits",
+  "homeLimitsMinutes": "{options} min",
+  "@homeLimitsMinutes": {
+    "placeholders": {
+      "options": { "type": "String" }
+    }
+  },
+  "homeBreathDuration": "{seconds, plural, =1{1 second breath} other{{seconds} seconds breath}}",
+  "@homeBreathDuration": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "homeSelectAtLeastOneApp": "Select at least one app first",
+  "homeDelayRangeError": "Delay must be between 1 and 30 seconds",
+  "homeStartMonitoringError": "Could not start monitoring. Check permissions and try again.",
+  "homeMindfulPauseActive": "Mindful pause active",
+  "homeMindfulPausePaused": "Mindful pause paused",
+  "homeNoAttemptsYet": "No attempts yet",
+  "homePercentOfTotal": "{percent}% of {total}",
+  "@homePercentOfTotal": {
+    "placeholders": {
+      "percent": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "homeEntriesAvoided": "Entries avoided",
+  "homeMindfulTime": "Mindful time",
+  "homeInBreathTimeToday": "In breath time today",
+
+  "introEyebrow": "HOW PÁRAMO WORKS",
+  "introTitle": "A quiet pause before the scroll.",
+  "introSubtitle": "Everything runs locally on your phone. No accounts, no tracking, no hard lockouts.",
+  "introStep1Title": "Pick apps that pull you in",
+  "introStep1Desc": "Choose the social, video, or news apps you want to open with intention.",
+  "introStep2Title": "Take a short breath",
+  "introStep2Desc": "A brief breathing screen appears first to interrupt autopilot.",
+  "introStep3Title": "Decide your time",
+  "introStep3Desc": "Step away or set a quick session limit with a gentle reminder when time is up.",
+  "introChooseApps": "Choose apps to monitor",
+  "introSkip": "Skip for now",
+
+  "permissionsTitle": "Welcome to Páramo",
+  "permissionsSubtitle": "Allow the two required permissions to start using Páramo. The two optional ones are recommended for the best experience, and you can skip them anytime.",
+  "permissionsRequiredProgress": "{count} of 2 required ready",
+  "@permissionsRequiredProgress": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "permissionsRequired": "Required",
+  "permissionsRecommended": "Recommended (optional)",
+  "permissionsUsageAccessTitle": "Usage Access",
+  "permissionsUsageAccessDesc": "Detects when you open selected apps so your breathing screen can appear.",
+  "permissionsUsageAccessHint": "Find Páramo in the list and turn on Allow usage tracking.",
+  "permissionsOverlayTitle": "Display Over Other Apps",
+  "permissionsOverlayDesc": "Shows the breathing screen before a monitored app opens.",
+  "permissionsOverlayRequiredError": "Display over other apps is required to show pauses",
+  "permissionsNotificationsTitle": "Notifications",
+  "permissionsNotificationsDesc": "Shows your remaining session time in the status bar.",
+  "permissionsNotificationsHint": "If skipped, monitoring still runs normally without the countdown notification.",
+  "permissionsExactAlarmsTitle": "Exact Alarms",
+  "permissionsExactAlarmsDesc": "Triggers your time limit reminder at the exact second your session ends.",
+  "permissionsExactAlarmsHint": "If skipped, reminders still work, though they may arrive a little late when your phone is resting.",
+  "permissionsUsageAccessError": "Error opening usage access settings: {error}",
+  "@permissionsUsageAccessError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "appSelectionTitle": "Select apps",
+  "appSelectionSearchHint": "Search apps",
+  "appSelectionNoAppsFound": "No apps found",
+  "appSelectionNoMatches": "No matching apps",
+  "appSelectionLoadError": "Error loading apps: {error}",
+  "@appSelectionLoadError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "settingsAppearance": "Appearance",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsBreathDuration": "Breath duration",
+  "settingsBreathingDelay": "Breathing delay",
+  "settingsSecondsValue": "{seconds, plural, =1{1 second} other{{seconds} seconds}}",
+  "@settingsSecondsValue": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "settingsTimeLimitOptions": "Time limit options",
+  "settingsTimeLimitDesc": "Choose up to 3 session durations shown after your breath.",
+  "settingsMaxOptionsError": "Maximum 3 options allowed",
+  "settingsMinutesChip": "{minutes} min",
+  "@settingsMinutesChip": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "settingsScreenBackground": "Screen background",
+  "settingsMessages": "Messages",
+  "settingsBreathingMessage": "Breathing message",
+  "settingsTimeExpiredMessage": "Time expired message",
+  "settingsMindfulMessageRequired": "Please enter a mindful message",
+  "settingsTimeExpiredMessageRequired": "Please enter a time expired message",
+  "settingsMinOneTimeLimit": "Select at least one time limit option",
+  "settingsAdvanced": "Advanced",
+  "settingsPauseOnLeaveTitle": "Pause timer when leaving app",
+  "settingsPauseOnLeaveDesc": "Freeze the countdown when you switch apps or lock your screen",
+  "settingsData": "Data",
+  "settingsResetStatsTitle": "Reset statistics",
+  "settingsResetStatsDesc": "Clear all recorded breaths and usage stats",
+  "settingsResetDialogTitle": "Reset statistics?",
+  "settingsResetDialogBody": "This will permanently clear all recorded breaths, avoided opens, and app usage history.",
+  "settingsStatsCleared": "Statistics cleared",
+  "settingsStatsResetError": "Could not reset statistics",
+  "settingsSaveChanges": "Save changes",
+  "settingsPreviewLabel": "Before opening app",
+
+  "swatchDeepMoss": "Deep Moss",
+  "swatchPineDusk": "Pine Dusk",
+  "swatchSlateMist": "Slate Mist",
+  "swatchWarmStone": "Warm Stone",
+  "swatchClayEarth": "Clay Earth",
+  "swatchNightIndigo": "Night Indigo",
+  "swatchSoftMoss": "Soft Moss",
+  "swatchCharcoal": "Charcoal",
+
+  "statsRangeToday": "Today",
+  "statsRangeWeek": "7 days",
+  "statsRangeMonth": "30 days",
+  "statsRangeAll": "All time",
+  "statsSlotMorning": "Morning",
+  "statsSlotAfternoon": "Afternoon",
+  "statsSlotEvening": "Evening",
+  "statsSlotNight": "Night",
+  "statsEmptyTitle": "No activity yet",
+  "statsEmptyDesc": "Breathing moments, avoided opens, and monitored app usage will appear here.",
+  "statsLimitRespect": "Limit respect",
+  "statsPeakHours": "Peak hours",
+  "statsByApp": "By app",
+  "statsNoOpensAttempted": "No opens attempted",
+  "statsPercentOfAttempts": "{attempts, plural, =1{{percent}% of 1 attempt} other{{percent}% of {attempts} attempts}}",
+  "@statsPercentOfAttempts": {
+    "placeholders": {
+      "percent": { "type": "int" },
+      "attempts": { "type": "int" }
+    }
+  },
+  "statsNoLimitsReached": "No limits reached",
+  "statsClosedOfTotal": "{closed} of {total} closed",
+  "@statsClosedOfTotal": {
+    "placeholders": {
+      "closed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "statsInBreathingMoments": "In breathing moments",
+  "statsMonitoredAppTime": "Monitored app time",
+  "statsActiveScreenTime": "Active screen time",
+  "statsLimitsRespected": "Limits respected",
+  "statsClosedOnTime": "Closed on time",
+  "statsExtended": "Extended",
+  "statsMostAttemptsAround": "Most attempts around {hour}",
+  "@statsMostAttemptsAround": {
+    "placeholders": {
+      "hour": { "type": "String" }
+    }
+  },
+  "statsSlotDetail": "{attempts} ({avoided} avoided)",
+  "@statsSlotDetail": {
+    "placeholders": {
+      "attempts": { "type": "int" },
+      "avoided": { "type": "int" }
+    }
+  },
+  "statsPercentAvoided": "{percent}% avoided",
+  "@statsPercentAvoided": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "statsAppSummary": "{avoided}/{total} avoided  ·  {usage} used  ·  {pause} breathing",
+  "@statsAppSummary": {
+    "placeholders": {
+      "avoided": { "type": "int" },
+      "total": { "type": "int" },
+      "usage": { "type": "String" },
+      "pause": { "type": "String" }
+    }
+  }
+}

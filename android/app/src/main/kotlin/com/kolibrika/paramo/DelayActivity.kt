@@ -8,6 +8,8 @@ import android.os.CountDownTimer
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -33,8 +35,6 @@ class DelayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        @Suppress("DEPRECATION")
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         registerBackHandler()
 
         delayStartMillis = System.currentTimeMillis()
@@ -92,9 +92,9 @@ class DelayActivity : Activity() {
 
         val contextLabel = TextView(this).apply {
             text = if (!targetAppName.isNullOrBlank()) {
-                "Before opening $targetAppName"
+                getString(R.string.delay_before_opening, targetAppName)
             } else {
-                "Take a breath"
+                getString(R.string.delay_take_a_breath)
             }
             textSize = 14f
             typeface = PauseScreenStyle.font(this@DelayActivity, 500)
@@ -137,7 +137,7 @@ class DelayActivity : Activity() {
         rootLayout.addView(messageTextView)
 
         hintTextView = TextView(this).apply {
-            text = "Take a slow breath"
+            text = getString(R.string.pause_take_slow_breath)
             textSize = 14f
             typeface = PauseScreenStyle.font(this@DelayActivity, 400)
             setTextColor(palette.foregroundMuted)
@@ -154,7 +154,7 @@ class DelayActivity : Activity() {
         })
 
         val stayButton = Button(this).apply {
-            text = "Stay mindful"
+            text = getString(R.string.delay_stay_mindful)
             isAllCaps = false
             textSize = 15.5f
             typeface = PauseScreenStyle.font(this@DelayActivity, 600)
@@ -191,7 +191,7 @@ class DelayActivity : Activity() {
         }
 
         val timeLimitLabel = TextView(this).apply {
-            text = "How much time do you need?"
+            text = getString(R.string.delay_how_much_time)
             textSize = 13.5f
             typeface = PauseScreenStyle.font(this@DelayActivity, 500)
             setTextColor(palette.foregroundMuted)
@@ -218,7 +218,7 @@ class DelayActivity : Activity() {
         val strokeWidth = PauseScreenStyle.dp(this, 1f)
         for ((index, minutes) in timeLimitOptions.withIndex()) {
             val button = Button(this).apply {
-                text = "$minutes min"
+                text = getString(R.string.time_option_minutes, minutes)
                 isAllCaps = false
                 textSize = 14f
                 typeface = PauseScreenStyle.font(this@DelayActivity, 500)
@@ -252,7 +252,21 @@ class DelayActivity : Activity() {
         rootLayout.addView(timeLimitContainer)
 
         setContentView(rootLayout)
+        hideSystemBars()
         haloView.startBreathing()
+    }
+
+    private fun hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.statusBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
     }
 
     private fun startCountdown(seconds: Int) {
@@ -268,7 +282,7 @@ class DelayActivity : Activity() {
             override fun onFinish() {
                 haloView.setLabel("0", 36f)
                 haloView.setProgress(0f)
-                hintTextView.text = "Choose how you want to continue"
+                hintTextView.text = getString(R.string.delay_choose_continue)
 
                 timeLimitContainer.visibility = View.VISIBLE
                 timeLimitContainer.animate().alpha(1f).setDuration(260L).start()

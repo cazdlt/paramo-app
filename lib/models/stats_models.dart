@@ -4,19 +4,6 @@ enum StatsRange {
   month,
   all;
 
-  String get label {
-    switch (this) {
-      case StatsRange.today:
-        return 'Today';
-      case StatsRange.week:
-        return '7 days';
-      case StatsRange.month:
-        return '30 days';
-      case StatsRange.all:
-        return 'All time';
-    }
-  }
-
   int sinceMillis() {
     if (this == StatsRange.all) return 0;
     final now = DateTime.now();
@@ -48,19 +35,6 @@ class TimeSlotStats {
     required this.attempts,
     required this.avoided,
   });
-
-  String get label {
-    switch (slot) {
-      case 'morning':
-        return 'Morning';
-      case 'afternoon':
-        return 'Afternoon';
-      case 'evening':
-        return 'Evening';
-      default:
-        return 'Night';
-    }
-  }
 
   String get hoursLabel {
     switch (slot) {

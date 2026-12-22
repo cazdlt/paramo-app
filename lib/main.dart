@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/intro_screen.dart';
 import 'screens/home_screen.dart';
@@ -26,7 +27,9 @@ class MindfulTimeApp extends StatelessWidget {
       builder: (context, themeMode, _) {
         return MaterialApp(
           navigatorKey: navigatorKey,
-          title: 'Páramo',
+          onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: themeMode,

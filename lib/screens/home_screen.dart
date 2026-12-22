@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_localizations.dart';
 import '../models/stats_models.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
@@ -20,11 +21,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> _selectedApps = [];
   Map<String, String> _appNames = {};
   int _delaySeconds = 5;
-  String _mindfulMessage = "Take a moment to breathe and be present.";
+  String? _mindfulMessage;
   Color _backgroundColor = AppTheme.defaultPauseColor;
   List<int> _timeLimitOptions = [2, 5, 10];
-  String _timeExpiredMessage =
-      "Your mindful time is complete. How much more time would you like?";
+  String? _timeExpiredMessage;
   bool _pauseTimerOnLeave = false;
   bool _isMonitoring = false;
   bool _isLoading = true;
@@ -73,9 +73,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : <String, String>{};
 
     final delay = prefs.getInt('delay_seconds') ?? 5;
-    final message =
-        prefs.getString('mindful_message') ??
-        "Take a moment to breathe and be present.";
+    final message = prefs.getString('mindful_message');
     final backgroundColorValue =
         prefs.getInt('background_color') ??
         AppTheme.defaultPauseColor.toARGB32();
@@ -83,9 +81,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final timeLimitOptions = timeLimitOptionsJson != null
         ? List<int>.from(json.decode(timeLimitOptionsJson))
         : [2, 5, 10];
-    final timeExpiredMessage =
-        prefs.getString('time_expired_message') ??
-        "Your mindful time is complete. How much more time would you like?";
+    final timeExpiredMessage = prefs.getString('time_expired_message');
     final pauseTimerOnLeave = prefs.getBool('pause_timer_on_leave') ?? false;
     final monitoring = prefs.getBool('is_monitoring') ?? false;
 
@@ -112,32 +108,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await prefs.setString('selected_apps', json.encode(_selectedApps));
     await prefs.setString('app_names', json.encode(_appNames));
     await prefs.setInt('delay_seconds', _delaySeconds);
-    await prefs.setString('mindful_message', _mindfulMessage);
+    if (_mindfulMessage != null) {
+      await prefs.setString('mindful_message', _mindfulMessage!);
+    }
     await prefs.setInt('background_color', _backgroundColor.toARGB32());
     await prefs.setString('time_limit_options', json.encode(_timeLimitOptions));
-    await prefs.setString('time_expired_message', _timeExpiredMessage);
+    if (_timeExpiredMessage != null) {
+      await prefs.setString('time_expired_message', _timeExpiredMessage!);
+    }
     await prefs.setBool('pause_timer_on_leave', _pauseTimerOnLeave);
     await prefs.setBool('is_monitoring', _isMonitoring);
     await AppMonitorService.syncConfig();
   }
 
   Future<void> _toggleMonitoring() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_selectedApps.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Select at least one app first')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.homeSelectAtLeastOneApp)));
       }
       return;
     }
 
     if (_delaySeconds < 1 || _delaySeconds > 30) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Delay must be between 1 and 30 seconds'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.homeDelayRangeError)));
       }
       return;
     }
@@ -151,24 +150,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         setState(() => _isMonitoring = false);
         await _saveSettings();
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not start monitoring. Check permissions and try again.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.homeStartMonitoringError)));
       } else if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Mindful pause active')));
+        ).showSnackBar(SnackBar(content: Text(l10n.homeMindfulPauseActive)));
       }
     } else {
       await AppMonitorService.stopMonitoring();
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Mindful pause paused')));
+        ).showSnackBar(SnackBar(content: Text(l10n.homeMindfulPausePaused)));
       }
     }
   }
@@ -194,15 +189,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _navigateToSettings() async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => SettingsScreen(
           delaySeconds: _delaySeconds,
-          mindfulMessage: _mindfulMessage,
+          mindfulMessage: _mindfulMessage ?? l10n.defaultMindfulMessage,
           backgroundColor: _backgroundColor,
           timeLimitOptions: _timeLimitOptions,
-          timeExpiredMessage: _timeExpiredMessage,
+          timeExpiredMessage:
+              _timeExpiredMessage ?? l10n.defaultTimeExpiredMessage,
           pauseTimerOnLeave: _pauseTimerOnLeave,
         ),
       ),
@@ -235,6 +232,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     if (_isLoading) {
       return Scaffold(
@@ -250,16 +248,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final appCount = _selectedApps.length;
     final statusSubtitle = _isMonitoring
-        ? 'Watching $appCount ${appCount == 1 ? 'app' : 'apps'} quietly'
+        ? l10n.homeWatchingApps(appCount)
         : appCount == 0
-        ? 'Choose apps to take a breath before opening'
-        : 'Ready for $appCount ${appCount == 1 ? 'app' : 'apps'}';
+        ? l10n.homeChooseAppsSubtitle
+        : l10n.homeReadyForApps(appCount);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Padding(
-          padding: EdgeInsets.only(left: 4),
-          child: Text('Páramo'),
+        title: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(l10n.appName),
         ),
         actions: [
           Padding(
@@ -275,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 shape: const StadiumBorder(),
               ),
-              child: const Text('Settings'),
+              child: Text(l10n.settings),
             ),
           ),
         ],
@@ -286,34 +284,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildStatusCard(p, statusSubtitle),
+              _buildStatusCard(p, l10n, statusSubtitle),
               const SizedBox(height: 28),
               _buildSectionHeader(
                 p,
-                title: 'Today',
-                actionLabel: 'Stats',
+                title: l10n.today,
+                actionLabel: l10n.stats,
                 onAction: _navigateToStats,
               ),
               const SizedBox(height: 12),
-              _buildTodayStatsCard(p),
+              _buildTodayStatsCard(p, l10n),
               const SizedBox(height: 28),
               _buildSectionHeader(
                 p,
-                title: 'Monitored apps',
-                actionLabel: _selectedApps.isEmpty ? 'Add' : 'Edit',
+                title: l10n.homeMonitoredApps,
+                actionLabel: _selectedApps.isEmpty ? l10n.add : l10n.edit,
                 onAction: _navigateToAppSelection,
               ),
               const SizedBox(height: 12),
-              _buildSelectedAppsSection(p),
+              _buildSelectedAppsSection(p, l10n),
               const SizedBox(height: 28),
               _buildSectionHeader(
                 p,
-                title: 'Breathing screen',
-                actionLabel: 'Adjust',
+                title: l10n.homeBreathingScreen,
+                actionLabel: l10n.adjust,
                 onAction: _navigateToSettings,
               ),
               const SizedBox(height: 12),
-              _buildPauseSummaryCard(p),
+              _buildPauseSummaryCard(p, l10n),
             ],
           ),
         ),
@@ -321,7 +319,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildStatusCard(MistPalette p, String subtitle) {
+  Widget _buildStatusCard(
+    MistPalette p,
+    AppLocalizations l10n,
+    String subtitle,
+  ) {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -353,7 +355,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isMonitoring ? 'Monitoring active' : 'Monitoring off',
+                      _isMonitoring
+                          ? l10n.homeMonitoringActive
+                          : l10n.homeMonitoringOff,
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
@@ -380,12 +384,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 foregroundColor: p.ink,
                 side: BorderSide(color: p.divider, width: 1),
               ),
-              child: const Text('Stop monitoring'),
+              child: Text(l10n.homeStopMonitoring),
             )
           else
             FilledButton(
               onPressed: _selectedApps.isEmpty ? null : _toggleMonitoring,
-              child: const Text('Start monitoring'),
+              child: Text(l10n.homeStartMonitoring),
             ),
         ],
       ),
@@ -431,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSelectedAppsSection(MistPalette p) {
+  Widget _buildSelectedAppsSection(MistPalette p, AppLocalizations l10n) {
     if (_selectedApps.isEmpty) {
       return InkWell(
         onTap: _navigateToAppSelection,
@@ -448,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Icon(Icons.apps_rounded, size: 28, color: p.inkTertiary),
               const SizedBox(height: 10),
               Text(
-                'No apps selected yet',
+                l10n.homeNoAppsSelected,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -457,7 +461,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 4),
               Text(
-                'Tap here to choose the apps you want a moment before opening.',
+                l10n.homeNoAppsSelectedHint,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
               ),
@@ -501,11 +505,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildTodayStatsCard(MistPalette p) {
+  Widget _buildTodayStatsCard(MistPalette p, AppLocalizations l10n) {
     final brakePercent = (_todayStats.brakeRate * 100).round();
     final avoidedSub = _todayStats.totalAttempts == 0
-        ? 'No attempts yet'
-        : '$brakePercent% of ${_todayStats.totalAttempts}';
+        ? l10n.homeNoAttemptsYet
+        : l10n.homePercentOfTotal(brakePercent, _todayStats.totalAttempts);
 
     return InkWell(
       onTap: _navigateToStats,
@@ -523,7 +527,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Entries avoided',
+                    l10n.homeEntriesAvoided,
                     style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                   ),
                   const SizedBox(height: 4),
@@ -552,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mindful time',
+                    l10n.homeMindfulTime,
                     style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                   ),
                   const SizedBox(height: 4),
@@ -568,7 +572,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'In breath time today',
+                    l10n.homeInBreathTimeToday,
                     style: TextStyle(fontSize: 12, color: p.inkTertiary),
                   ),
                 ],
@@ -581,10 +585,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildPauseSummaryCard(MistPalette p) {
+  Widget _buildPauseSummaryCard(MistPalette p, AppLocalizations l10n) {
     final limitsLabel = _timeLimitOptions.isEmpty
-        ? 'No limits'
-        : '${_timeLimitOptions.join(', ')} min';
+        ? l10n.homeNoLimits
+        : l10n.homeLimitsMinutes(_timeLimitOptions.join(', '));
+    final displayedMessage = _mindfulMessage ?? l10n.defaultMindfulMessage;
 
     return InkWell(
       onTap: _navigateToSettings,
@@ -611,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '$_delaySeconds ${_delaySeconds == 1 ? 'second' : 'seconds'} breath',
+                  l10n.homeBreathDuration(_delaySeconds),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -631,7 +636,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 10),
             Text(
-              '"$_mindfulMessage"',
+              '"$displayedMessage"',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

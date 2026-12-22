@@ -1,3 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Páramo</string>
+
+    <string name="notification_channel_name">App Monitoring Service</string>
+    <string name="notification_channel_description">Monitors app usage for mindful breaks</string>
+    <string name="notification_permissions_required">Permissions required</string>
+    <string name="notification_usage_access_required">Usage access required</string>
+    <string name="notification_overlay_required">Overlay permission required</string>
+    <string name="notification_active_title">Páramo Active</string>
+    <plurals name="notification_restore_monitoring">
+        <item quantity="one">Tap to restore monitoring for %d app</item>
+        <item quantity="other">Tap to restore monitoring for %d apps</item>
+    </plurals>
+    <plurals name="notification_monitoring_apps">
+        <item quantity="one">Monitoring %d app</item>
+        <item quantity="other">Monitoring %d apps</item>
+    </plurals>
+    <string name="notification_session_paused_title">%1$s — Time Limit Paused</string>
+    <string name="notification_session_active_title">%1$s — Time Limit Active</string>
+    <string name="notification_time_remaining_label">Time remaining</string>
+    <string name="time_remaining_value">%1$d:%2$s remaining</string>
+
+    <string name="delay_before_opening">Before opening %1$s</string>
+    <string name="delay_take_a_breath">Take a breath</string>
+    <string name="pause_take_slow_breath">Take a slow breath</string>
+    <string name="delay_stay_mindful">Stay mindful</string>
+    <string name="delay_how_much_time">How much time do you need?</string>
+    <string name="delay_choose_continue">Choose how you want to continue</string>
+    <string name="time_option_minutes">%1$d min</string>
+    <string name="time_option_extend_minutes">+%1$d min</string>
+
+    <string name="expired_session_on">Session on %1$s</string>
+    <string name="expired_time_complete">Time complete</string>
+    <string name="expired_close_app">Close app</string>
+    <string name="expired_add_more_time">Or add a little more time</string>
+    <string name="expired_choose_action">Close app or add more time</string>
 </resources>

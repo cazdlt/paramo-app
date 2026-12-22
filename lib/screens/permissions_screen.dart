@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
 
@@ -72,8 +73,9 @@ class _PermissionsScreenState extends State<PermissionsScreen>
       await AppMonitorService.openUsageAccessSettings();
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error opening usage access settings: $e')),
+          SnackBar(content: Text(l10n.permissionsUsageAccessError('$e'))),
         );
       }
     }
@@ -89,10 +91,9 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     if (status.isGranted) {
       await _checkAllPermissions(showLoading: false);
     } else if (mounted) {
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Display over other apps is required to show pauses'),
-        ),
+        SnackBar(content: Text(l10n.permissionsOverlayRequiredError)),
       );
     }
   }
@@ -105,6 +106,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final requiredCount = [
       _usageAccessGranted,
       _overlayGranted,
@@ -146,12 +148,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Welcome to Páramo',
+                      l10n.permissionsTitle,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Allow the two required permissions to start using Páramo. The two optional ones are recommended for the best experience, and you can skip them anytime.',
+                      l10n.permissionsSubtitle,
                       style: TextStyle(
                         fontSize: 14.5,
                         height: 1.5,
@@ -160,7 +162,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '$requiredCount of 2 required ready',
+                      l10n.permissionsRequiredProgress(requiredCount),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -169,7 +171,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Required',
+                      l10n.permissionsRequired,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -179,26 +181,25 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     const SizedBox(height: 10),
                     _buildPermissionItem(
                       p,
-                      title: 'Usage Access',
-                      description:
-                          'Detects when you open selected apps so your breathing screen can appear.',
-                      hint:
-                          'Find Páramo in the list and turn on Allow usage tracking.',
+                      l10n,
+                      title: l10n.permissionsUsageAccessTitle,
+                      description: l10n.permissionsUsageAccessDesc,
+                      hint: l10n.permissionsUsageAccessHint,
                       isGranted: _usageAccessGranted,
                       onRequest: _requestUsageAccessPermission,
                     ),
                     const SizedBox(height: 12),
                     _buildPermissionItem(
                       p,
-                      title: 'Display Over Other Apps',
-                      description:
-                          'Shows the breathing screen before a monitored app opens.',
+                      l10n,
+                      title: l10n.permissionsOverlayTitle,
+                      description: l10n.permissionsOverlayDesc,
                       isGranted: _overlayGranted,
                       onRequest: _requestOverlayPermission,
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      'Recommended (optional)',
+                      l10n.permissionsRecommended,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -208,22 +209,20 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                     const SizedBox(height: 10),
                     _buildPermissionItem(
                       p,
-                      title: 'Notifications',
-                      description:
-                          'Shows your remaining session time in the status bar.',
-                      hint:
-                          'If skipped, monitoring still runs normally without the countdown notification.',
+                      l10n,
+                      title: l10n.permissionsNotificationsTitle,
+                      description: l10n.permissionsNotificationsDesc,
+                      hint: l10n.permissionsNotificationsHint,
                       isGranted: _notificationGranted,
                       onRequest: _requestNotificationPermission,
                     ),
                     const SizedBox(height: 12),
                     _buildPermissionItem(
                       p,
-                      title: 'Exact Alarms',
-                      description:
-                          'Triggers your time limit reminder at the exact second your session ends.',
-                      hint:
-                          'If skipped, reminders still work, though they may arrive a little late when your phone is resting.',
+                      l10n,
+                      title: l10n.permissionsExactAlarmsTitle,
+                      description: l10n.permissionsExactAlarmsDesc,
+                      hint: l10n.permissionsExactAlarmsHint,
                       isGranted: _exactAlarmGranted,
                       onRequest: _requestExactAlarmPermission,
                     ),
@@ -233,8 +232,8 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                         onPressed: widget.onPermissionsGranted,
                         child: Text(
                           (_notificationGranted && _exactAlarmGranted)
-                              ? 'Continue'
-                              : 'Continue without optional',
+                              ? l10n.continueAction
+                              : l10n.continueWithoutOptional,
                         ),
                       ),
                     ],
@@ -246,7 +245,8 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   Widget _buildPermissionItem(
-    MistPalette p, {
+    MistPalette p,
+    AppLocalizations l10n, {
     required String title,
     required String description,
     String? hint,
@@ -295,7 +295,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Ready',
+                        l10n.ready,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -329,7 +329,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
           ],
           if (!isGranted) ...[
             const SizedBox(height: 14),
-            OutlinedButton(onPressed: onRequest, child: const Text('Enable')),
+            OutlinedButton(onPressed: onRequest, child: Text(l10n.enable)),
           ],
         ],
       ),

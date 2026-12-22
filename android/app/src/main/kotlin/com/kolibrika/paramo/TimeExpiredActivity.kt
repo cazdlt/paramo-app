@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -31,8 +33,6 @@ class TimeExpiredActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        @Suppress("DEPRECATION")
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         registerBackHandler()
 
         targetPackageName = intent.getStringExtra("packageName")
@@ -83,9 +83,9 @@ class TimeExpiredActivity : Activity() {
 
         val contextLabel = TextView(this).apply {
             text = if (!targetAppName.isNullOrBlank()) {
-                "Session on $targetAppName"
+                getString(R.string.expired_session_on, targetAppName)
             } else {
-                "Time complete"
+                getString(R.string.expired_time_complete)
             }
             textSize = 14f
             typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
@@ -128,7 +128,7 @@ class TimeExpiredActivity : Activity() {
         rootLayout.addView(messageTextView)
 
         hintTextView = TextView(this).apply {
-            text = "Take a slow breath"
+            text = getString(R.string.pause_take_slow_breath)
             textSize = 14f
             typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 400)
             setTextColor(palette.foregroundMuted)
@@ -145,7 +145,7 @@ class TimeExpiredActivity : Activity() {
         })
 
         val stopButton = Button(this).apply {
-            text = "Close app"
+            text = getString(R.string.expired_close_app)
             isAllCaps = false
             textSize = 15.5f
             typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 600)
@@ -182,7 +182,7 @@ class TimeExpiredActivity : Activity() {
         }
 
         val extendLabel = TextView(this).apply {
-            text = "Or add a little more time"
+            text = getString(R.string.expired_add_more_time)
             textSize = 13.5f
             typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
             setTextColor(palette.foregroundMuted)
@@ -209,7 +209,7 @@ class TimeExpiredActivity : Activity() {
         val strokeWidth = PauseScreenStyle.dp(this, 1f)
         for ((index, minutes) in timeLimitOptions.withIndex()) {
             val button = Button(this).apply {
-                text = "+$minutes min"
+                text = getString(R.string.time_option_extend_minutes, minutes)
                 isAllCaps = false
                 textSize = 14f
                 typeface = PauseScreenStyle.font(this@TimeExpiredActivity, 500)
@@ -243,7 +243,21 @@ class TimeExpiredActivity : Activity() {
         rootLayout.addView(extendContainer)
 
         setContentView(rootLayout)
+        hideSystemBars()
         haloView.startBreathing()
+    }
+
+    private fun hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.statusBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        }
     }
 
     private fun startCountdown(seconds: Int) {
@@ -259,7 +273,7 @@ class TimeExpiredActivity : Activity() {
             override fun onFinish() {
                 haloView.setLabel("0:00", 22f)
                 haloView.setProgress(0f)
-                hintTextView.text = "Close app or add more time"
+                hintTextView.text = getString(R.string.expired_choose_action)
 
                 extendContainer.visibility = View.VISIBLE
                 extendContainer.animate().alpha(1f).setDuration(260L).start()

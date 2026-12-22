@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_localizations.dart';
 import '../models/stats_models.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
@@ -40,12 +41,39 @@ class _StatsScreenState extends State<StatsScreen> {
     _loadStats();
   }
 
+  String _rangeLabel(AppLocalizations l10n, StatsRange range) {
+    switch (range) {
+      case StatsRange.today:
+        return l10n.statsRangeToday;
+      case StatsRange.week:
+        return l10n.statsRangeWeek;
+      case StatsRange.month:
+        return l10n.statsRangeMonth;
+      case StatsRange.all:
+        return l10n.statsRangeAll;
+    }
+  }
+
+  String _slotLabel(AppLocalizations l10n, String slot) {
+    switch (slot) {
+      case 'morning':
+        return l10n.statsSlotMorning;
+      case 'afternoon':
+        return l10n.statsSlotAfternoon;
+      case 'evening':
+        return l10n.statsSlotEvening;
+      default:
+        return l10n.statsSlotNight;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stats')),
+      appBar: AppBar(title: Text(l10n.stats)),
       body: SafeArea(
         child: RefreshIndicator(
           color: p.accent,
@@ -56,7 +84,7 @@ class _StatsScreenState extends State<StatsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildRangeSelector(p),
+                _buildRangeSelector(p, l10n),
                 const SizedBox(height: 20),
                 if (_isLoading)
                   Padding(
@@ -73,26 +101,26 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                   )
                 else if (!_stats.hasActivity)
-                  _buildEmptyState(p)
+                  _buildEmptyState(p, l10n)
                 else ...[
-                  _buildOverviewCard(p),
+                  _buildOverviewCard(p, l10n),
                   if (_stats.totalLimitDecisions > 0) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, 'Limit respect'),
+                    _buildSectionTitle(p, l10n.statsLimitRespect),
                     const SizedBox(height: 10),
-                    _buildLimitRespectCard(p),
+                    _buildLimitRespectCard(p, l10n),
                   ],
                   if (_stats.totalAttempts > 0) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, 'Peak hours'),
+                    _buildSectionTitle(p, l10n.statsPeakHours),
                     const SizedBox(height: 10),
-                    _buildPeakHoursCard(p),
+                    _buildPeakHoursCard(p, l10n),
                   ],
                   if (_stats.apps.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, 'By app'),
+                    _buildSectionTitle(p, l10n.statsByApp),
                     const SizedBox(height: 10),
-                    _buildAppsBreakdownCard(p),
+                    _buildAppsBreakdownCard(p, l10n),
                   ],
                 ],
               ],
@@ -103,7 +131,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildRangeSelector(MistPalette p) {
+  Widget _buildRangeSelector(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
@@ -124,7 +152,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Text(
-                  range.label,
+                  _rangeLabel(l10n, range),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -140,7 +168,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildEmptyState(MistPalette p) {
+  Widget _buildEmptyState(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
       decoration: BoxDecoration(
@@ -152,7 +180,7 @@ class _StatsScreenState extends State<StatsScreen> {
           Icon(Icons.insights_rounded, size: 32, color: p.inkTertiary),
           const SizedBox(height: 12),
           Text(
-            'No activity yet',
+            l10n.statsEmptyTitle,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -161,7 +189,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Breathing moments, avoided opens, and monitored app usage will appear here.',
+            l10n.statsEmptyDesc,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5,
@@ -174,17 +202,20 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildOverviewCard(MistPalette p) {
+  Widget _buildOverviewCard(MistPalette p, AppLocalizations l10n) {
     final brakePercent = (_stats.brakeRate * 100).round();
     final attemptsSubtitle = _stats.totalAttempts == 0
-        ? 'No opens attempted'
-        : '$brakePercent% of ${_stats.totalAttempts} ${_stats.totalAttempts == 1 ? 'attempt' : 'attempts'}';
+        ? l10n.statsNoOpensAttempted
+        : l10n.statsPercentOfAttempts(brakePercent, _stats.totalAttempts);
     final limitLabel = _stats.totalLimitDecisions == 0
         ? '—'
         : '${(_stats.limitRespectRate * 100).round()}%';
     final limitSub = _stats.totalLimitDecisions == 0
-        ? 'No limits reached'
-        : '${_stats.limitRespectedCount} of ${_stats.totalLimitDecisions} closed';
+        ? l10n.statsNoLimitsReached
+        : l10n.statsClosedOfTotal(
+            _stats.limitRespectedCount,
+            _stats.totalLimitDecisions,
+          );
 
     return Container(
       padding: const EdgeInsets.all(22),
@@ -203,7 +234,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Entries avoided',
+                      l10n.homeEntriesAvoided,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -236,7 +267,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Mindful time',
+                      l10n.homeMindfulTime,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -257,7 +288,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'In breathing moments',
+                      l10n.statsInBreathingMoments,
                       style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                     ),
                   ],
@@ -275,7 +306,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Monitored app time',
+                      l10n.statsMonitoredAppTime,
                       style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                     ),
                     const SizedBox(height: 4),
@@ -290,7 +321,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Active screen time',
+                      l10n.statsActiveScreenTime,
                       style: TextStyle(fontSize: 12, color: p.inkTertiary),
                     ),
                   ],
@@ -302,7 +333,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Limits respected',
+                      l10n.statsLimitsRespected,
                       style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
                     ),
                     const SizedBox(height: 4),
@@ -330,7 +361,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildLimitRespectCard(MistPalette p) {
+  Widget _buildLimitRespectCard(MistPalette p, AppLocalizations l10n) {
     final total = _stats.totalLimitDecisions;
     final respectedRatio = total == 0 ? 0.0 : _stats.limitRespectedCount / total;
     final respectedFlex = (respectedRatio * 1000).round().clamp(0, 1000);
@@ -372,13 +403,13 @@ class _StatsScreenState extends State<StatsScreen> {
               _buildLegendItem(
                 p,
                 color: p.accent,
-                label: 'Closed on time',
+                label: l10n.statsClosedOnTime,
                 value: '${_stats.limitRespectedCount}',
               ),
               _buildLegendItem(
                 p,
                 color: p.warning,
-                label: 'Extended',
+                label: l10n.statsExtended,
                 value: '${_stats.limitExtendedCount}',
               ),
             ],
@@ -420,7 +451,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildPeakHoursCard(MistPalette p) {
+  Widget _buildPeakHoursCard(MistPalette p, AppLocalizations l10n) {
     var maxAttempts = 1;
     for (final slot in _stats.timeSlots) {
       if (slot.attempts > maxAttempts) {
@@ -439,7 +470,9 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           if (_stats.peakHour >= 0) ...[
             Text(
-              'Most attempts around ${MindfulStats.formatHour(_stats.peakHour)}',
+              l10n.statsMostAttemptsAround(
+                MindfulStats.formatHour(_stats.peakHour),
+              ),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -449,7 +482,7 @@ class _StatsScreenState extends State<StatsScreen> {
             const SizedBox(height: 14),
           ],
           for (var i = 0; i < _stats.timeSlots.length; i++) ...[
-            _buildTimeSlotRow(p, _stats.timeSlots[i], maxAttempts),
+            _buildTimeSlotRow(p, l10n, _stats.timeSlots[i], maxAttempts),
             if (i < _stats.timeSlots.length - 1) const SizedBox(height: 12),
           ],
         ],
@@ -457,11 +490,16 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildTimeSlotRow(MistPalette p, TimeSlotStats slot, int maxAttempts) {
+  Widget _buildTimeSlotRow(
+    MistPalette p,
+    AppLocalizations l10n,
+    TimeSlotStats slot,
+    int maxAttempts,
+  ) {
     final ratio = slot.attempts / maxAttempts;
     final detail = slot.attempts == 0
         ? '0'
-        : '${slot.attempts} (${slot.avoided} avoided)';
+        : l10n.statsSlotDetail(slot.attempts, slot.avoided);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,7 +510,7 @@ class _StatsScreenState extends State<StatsScreen> {
             Row(
               children: [
                 Text(
-                  slot.label,
+                  _slotLabel(l10n, slot.slot),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -514,7 +552,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildAppsBreakdownCard(MistPalette p) {
+  Widget _buildAppsBreakdownCard(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
@@ -524,7 +562,7 @@ class _StatsScreenState extends State<StatsScreen> {
       child: Column(
         children: [
           for (var i = 0; i < _stats.apps.length; i++) ...[
-            _buildAppRow(p, _stats.apps[i]),
+            _buildAppRow(p, l10n, _stats.apps[i]),
             if (i < _stats.apps.length - 1)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -536,7 +574,11 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _buildAppRow(MistPalette p, AppUsageStats app) {
+  Widget _buildAppRow(
+    MistPalette p,
+    AppLocalizations l10n,
+    AppUsageStats app,
+  ) {
     final brakePercent = (app.brakeRate * 100).round();
     final usageLabel = MindfulStats.formatDuration(app.usageMs);
     final pauseLabel = MindfulStats.formatDuration(app.mindfulPauseMs);
@@ -572,7 +614,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '$brakePercent% avoided',
+                    l10n.statsPercentAvoided(brakePercent),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -600,7 +642,12 @@ class _StatsScreenState extends State<StatsScreen> {
             const SizedBox(height: 8),
           ],
           Text(
-            '${app.avoidedCount}/${app.totalAttempts} avoided  ·  $usageLabel used  ·  $pauseLabel breathing',
+            l10n.statsAppSummary(
+              app.avoidedCount,
+              app.totalAttempts,
+              usageLabel,
+              pauseLabel,
+            ),
             style: TextStyle(
               fontSize: 12.5,
               color: p.inkSecondary,

@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PauseSwatch {
-  final String name;
+  final String id;
   final Color color;
 
-  const PauseSwatch(this.name, this.color);
+  const PauseSwatch(this.id, this.color);
 }
 
 class MistPalette extends ThemeExtension<MistPalette> {
@@ -176,14 +176,14 @@ class AppTheme {
   static const Color defaultPauseColor = Color(0xFF1E2E27);
 
   static const List<PauseSwatch> pauseSwatches = [
-    PauseSwatch('Deep Moss', Color(0xFF1E2E27)),
-    PauseSwatch('Pine Dusk', Color(0xFF263830)),
-    PauseSwatch('Slate Mist', Color(0xFF222D35)),
-    PauseSwatch('Warm Stone', Color(0xFF302D28)),
-    PauseSwatch('Clay Earth', Color(0xFF3C2E29)),
-    PauseSwatch('Night Indigo', Color(0xFF24293A)),
-    PauseSwatch('Soft Moss', Color(0xFF374E43)),
-    PauseSwatch('Charcoal', Color(0xFF1A1E1C)),
+    PauseSwatch('deep_moss', Color(0xFF1E2E27)),
+    PauseSwatch('pine_dusk', Color(0xFF263830)),
+    PauseSwatch('slate_mist', Color(0xFF222D35)),
+    PauseSwatch('warm_stone', Color(0xFF302D28)),
+    PauseSwatch('clay_earth', Color(0xFF3C2E29)),
+    PauseSwatch('night_indigo', Color(0xFF24293A)),
+    PauseSwatch('soft_moss', Color(0xFF374E43)),
+    PauseSwatch('charcoal', Color(0xFF1A1E1C)),
   ];
 
   static ThemeData light() => _build(Brightness.light, MistPalette.light);

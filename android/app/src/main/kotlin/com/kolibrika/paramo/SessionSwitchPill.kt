@@ -86,7 +86,7 @@ class SessionSwitchPill(private val context: Context) {
         pill.addView(dot)
 
         val label = TextView(context).apply {
-            text = "$minutes:$seconds remaining"
+            text = context.getString(R.string.time_remaining_value, minutes, seconds)
             textSize = 13f
             typeface = PauseScreenStyle.font(context, 500)
             setTextColor(palette.foreground)

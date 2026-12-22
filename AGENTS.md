@@ -24,7 +24,7 @@ flutter run -d <device_id>                  # Manual run
 ## Architecture
 - **Main process (Flutter UI)**: `lib/` handles permissions, app selection, settings, and writes `FlutterSharedPreferences`, then calls `syncConfig` to atomically update `monitor_config.json` and notify `:monitor`.
 - **Isolated `:monitor` process (Kotlin native)**: `AppMonitorService.kt`, `DelayActivity.kt`, `TimeExpiredActivity.kt`, `PauseScreenStyle.kt`, `TimeExpirationReceiver.kt`, and `BootReceiver.kt` all run in `android:process=":monitor"` so Android can evict the Flutter engine when the UI is closed.
-- **Adaptive foreground detection**: `AppMonitorService` polls `UsageStatsManager.queryEvents()` on a background `HandlerThread` (`400 ms` idle, `1000 ms` during an active session, paused on `ACTION_SCREEN_OFF`), ignoring SystemUI and the active keyboard (IME).
+- **Adaptive foreground detection**: `AppMonitorService` polls `UsageStatsManager.queryEvents()` on a background `HandlerThread` (`250 ms` idle, `1000 ms` during an active session, paused on `ACTION_SCREEN_OFF`), ignoring SystemUI and the active keyboard (IME).
 - **Countdown & expiration**: `AppMonitorService` schedules real `AlarmManager` alarms (`TimeExpirationReceiver`) and uses Android's native chronometer notification (`setUsesChronometer(true)` + `setChronometerCountDown(true)` + `setOnlyAlertOnce(true)`), eliminating 1-second loops and per-second `notify()` calls.
 
 ## Critical Patterns
@@ -76,6 +76,11 @@ flutter run -d <device_id>                  # Manual run
 - **Theme Mode**: `ThemeController` (`ValueNotifier<ThemeMode>`) defaults to `ThemeMode.system` and persists `theme_mode` (`system` | `light` | `dark`) in `SharedPreferences`, configurable in `SettingsScreen`.
 - **Typography**: `Plus Jakarta Sans` (`400`, `500`, `600`) bundled offline in `assets/fonts/` (Flutter) and `android/app/src/main/res/font/` (Kotlin overlays).
 - **Native Pause Overlays (`PauseScreenStyle.kt`)**: Shared radial gradient background derived from `backgroundColor`, luminance-based foreground contrast, pill `RippleDrawable` buttons, and `BreathingHaloView` (`Canvas` concentric halo + countdown progress arc). Default pause color: Deep Moss (`0xFF1E2E27`).
+
+## Localization (i18n)
+- **Flutter**: Configured via `l10n.yaml` (`arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `generate: true` in `pubspec.yaml`). Generated `AppLocalizations` is wired in `lib/main.dart` (`localizationsDelegates`, `supportedLocales`, `onGenerateTitle`).
+- **Android native (`:monitor`)**: All notification, channel, and overlay strings live in `android/app/src/main/res/values/strings.xml` (using `<plurals>` for app counts) and are referenced via `R.string` / `R.plurals` (plus `@string/app_name` in `AndroidManifest.xml`).
+- **Maintenance**: Run `flutter gen-l10n` after editing ARB files.
 
 ## Code Conventions
 - **Dart**: camelCase variables, PascalCase classes, StatefulWidget with setState(), `package:material_ui/material_ui.dart`, Material 3, no comments

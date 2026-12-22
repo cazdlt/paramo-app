@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/icon_storage.dart';
@@ -58,9 +59,10 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Error loading apps: $e')));
+      ).showSnackBar(SnackBar(content: Text(l10n.appSelectionLoadError('$e'))));
     }
   }
 
@@ -178,15 +180,16 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select apps'),
+        title: Text(l10n.appSelectionTitle),
         actions: [
           if (_selectedPackages.isNotEmpty)
             TextButton(
               onPressed: () => setState(() => _selectedPackages.clear()),
-              child: const Text('Clear'),
+              child: Text(l10n.clear),
             ),
         ],
       ),
@@ -198,7 +201,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
               child: TextField(
                 controller: _searchController,
                 decoration: InputDecoration(
-                  hintText: 'Search apps',
+                  hintText: l10n.appSelectionSearchHint,
                   filled: true,
                   fillColor: p.surface,
                   prefixIcon: Icon(Icons.search_rounded, color: p.inkTertiary),
@@ -243,8 +246,8 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                   ? Center(
                       child: Text(
                         _searchQuery.isEmpty
-                            ? 'No apps found'
-                            : 'No matching apps',
+                            ? l10n.appSelectionNoAppsFound
+                            : l10n.appSelectionNoMatches,
                         style: TextStyle(fontSize: 15, color: p.inkSecondary),
                       ),
                     )
@@ -330,8 +333,8 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                   onPressed: _isSaving ? null : _saveSelection,
                   child: Text(
                     _isSaving
-                        ? 'Saving...'
-                        : 'Save (${_selectedPackages.length})',
+                        ? l10n.saving
+                        : l10n.saveCount(_selectedPackages.length),
                   ),
                 ),
               ),

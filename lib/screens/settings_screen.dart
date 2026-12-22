@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
 
@@ -62,24 +63,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _saveSettings() {
+    final l10n = AppLocalizations.of(context)!;
     if (_messageController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a mindful message')),
+        SnackBar(content: Text(l10n.settingsMindfulMessageRequired)),
       );
       return;
     }
 
     if (_timeExpiredMessageController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a time expired message')),
+        SnackBar(content: Text(l10n.settingsTimeExpiredMessageRequired)),
       );
       return;
     }
 
     if (_timeLimitOptions.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least one time limit option')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.settingsMinOneTimeLimit)));
       return;
     }
 
@@ -95,28 +97,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _confirmResetStats() async {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: p.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Reset statistics?',
+          l10n.settingsResetDialogTitle,
           style: TextStyle(color: p.ink, fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'This will permanently clear all recorded breaths, avoided opens, and app usage history.',
+          l10n.settingsResetDialogBody,
           style: TextStyle(color: p.inkSecondary, height: 1.45),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: p.warning),
-            child: const Text('Reset'),
+            child: Text(l10n.reset),
           ),
         ],
       ),
@@ -128,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success ? 'Statistics cleared' : 'Could not reset statistics',
+          success ? l10n.settingsStatsCleared : l10n.settingsStatsResetError,
         ),
       ),
     );
@@ -137,48 +140,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settings)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildLivePreview(p),
+              _buildLivePreview(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Appearance'),
+              _buildSectionTitle(p, l10n.settingsAppearance),
               const SizedBox(height: 10),
-              _buildThemeSelector(p),
+              _buildThemeSelector(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Breath duration'),
+              _buildSectionTitle(p, l10n.settingsBreathDuration),
               const SizedBox(height: 10),
-              _buildDelaySection(p),
+              _buildDelaySection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Time limit options'),
+              _buildSectionTitle(p, l10n.settingsTimeLimitOptions),
               const SizedBox(height: 10),
-              _buildTimeLimitsSection(p),
+              _buildTimeLimitsSection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Screen background'),
+              _buildSectionTitle(p, l10n.settingsScreenBackground),
               const SizedBox(height: 10),
-              _buildColorSection(p),
+              _buildColorSection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Messages'),
+              _buildSectionTitle(p, l10n.settingsMessages),
               const SizedBox(height: 10),
-              _buildMessagesSection(p),
+              _buildMessagesSection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Advanced'),
+              _buildSectionTitle(p, l10n.settingsAdvanced),
               const SizedBox(height: 10),
-              _buildAdvancedSection(p),
+              _buildAdvancedSection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, 'Data'),
+              _buildSectionTitle(p, l10n.settingsData),
               const SizedBox(height: 10),
-              _buildDataSection(p),
+              _buildDataSection(p, l10n),
               const SizedBox(height: 28),
               FilledButton(
                 onPressed: _saveSettings,
-                child: const Text('Save changes'),
+                child: Text(l10n.settingsSaveChanges),
               ),
             ],
           ),
@@ -201,7 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildLivePreview(MistPalette p) {
+  Widget _buildLivePreview(MistPalette p, AppLocalizations l10n) {
     final isLightBg = _backgroundColor.computeLuminance() > 0.45;
     final fg = isLightBg ? const Color(0xFF1A2420) : const Color(0xFFECF2EE);
     final fgMuted = fg.withValues(alpha: 0.65);
@@ -209,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final centerGlow = Color.lerp(_backgroundColor, fg, 0.10)!;
     final message = _messageController.text.trim().isNotEmpty
         ? _messageController.text.trim()
-        : 'Take a moment to breathe and be present.';
+        : l10n.defaultMindfulMessage;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
@@ -224,7 +228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         children: [
           Text(
-            'Before opening app',
+            l10n.settingsPreviewLabel,
             style: TextStyle(fontSize: 12, color: fgMuted),
           ),
           const SizedBox(height: 16),
@@ -272,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildThemeSelector(MistPalette p) {
+  Widget _buildThemeSelector(MistPalette p, AppLocalizations l10n) {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeController.instance,
       builder: (context, currentMode, _) {
@@ -284,9 +288,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           child: Row(
             children: [
-              _themeOption(p, 'System', ThemeMode.system, currentMode),
-              _themeOption(p, 'Light', ThemeMode.light, currentMode),
-              _themeOption(p, 'Dark', ThemeMode.dark, currentMode),
+              _themeOption(p, l10n.settingsThemeSystem, ThemeMode.system, currentMode),
+              _themeOption(p, l10n.settingsThemeLight, ThemeMode.light, currentMode),
+              _themeOption(p, l10n.settingsThemeDark, ThemeMode.dark, currentMode),
             ],
           ),
         );
@@ -325,7 +329,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildDelaySection(MistPalette p) {
+  Widget _buildDelaySection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       decoration: BoxDecoration(
@@ -339,7 +343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Breathing delay',
+                l10n.settingsBreathingDelay,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -347,7 +351,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               Text(
-                '$_delaySeconds ${_delaySeconds == 1 ? 'second' : 'seconds'}',
+                l10n.settingsSecondsValue(_delaySeconds),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -385,7 +389,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildTimeLimitsSection(MistPalette p) {
+  Widget _buildTimeLimitsSection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -396,7 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Choose up to 3 session durations shown after your breath.',
+            l10n.settingsTimeLimitDesc,
             style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
           ),
           const SizedBox(height: 14),
@@ -415,9 +419,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _timeLimitOptions.sort();
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Maximum 3 options allowed'),
-                        ),
+                        SnackBar(content: Text(l10n.settingsMaxOptionsError)),
                       );
                     }
                   });
@@ -433,7 +435,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '$minutes min',
+                    l10n.settingsMinutesChip(minutes),
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -449,7 +451,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildColorSection(MistPalette p) {
+  String _swatchName(AppLocalizations l10n, String id) {
+    switch (id) {
+      case 'deep_moss':
+        return l10n.swatchDeepMoss;
+      case 'pine_dusk':
+        return l10n.swatchPineDusk;
+      case 'slate_mist':
+        return l10n.swatchSlateMist;
+      case 'warm_stone':
+        return l10n.swatchWarmStone;
+      case 'clay_earth':
+        return l10n.swatchClayEarth;
+      case 'night_indigo':
+        return l10n.swatchNightIndigo;
+      case 'soft_moss':
+        return l10n.swatchSoftMoss;
+      case 'charcoal':
+        return l10n.swatchCharcoal;
+      default:
+        return id;
+    }
+  }
+
+  Widget _buildColorSection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -465,7 +490,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return GestureDetector(
             onTap: () => setState(() => _backgroundColor = swatch.color),
             child: Tooltip(
-              message: swatch.name,
+              message: _swatchName(l10n, swatch.id),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 width: 48,
@@ -493,7 +518,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildAdvancedSection(MistPalette p) {
+  Widget _buildAdvancedSection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
@@ -507,7 +532,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pause timer when leaving app',
+                  l10n.settingsPauseOnLeaveTitle,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -516,7 +541,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Freeze the countdown when you switch apps or lock your screen',
+                  l10n.settingsPauseOnLeaveDesc,
                   style: TextStyle(fontSize: 13, color: p.inkSecondary),
                 ),
               ],
@@ -532,7 +557,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildDataSection(MistPalette p) {
+  Widget _buildDataSection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
@@ -546,7 +571,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Reset statistics',
+                  l10n.settingsResetStatsTitle,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -555,7 +580,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Clear all recorded breaths and usage stats',
+                  l10n.settingsResetStatsDesc,
                   style: TextStyle(fontSize: 13, color: p.inkSecondary),
                 ),
               ],
@@ -570,14 +595,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               shape: const StadiumBorder(),
             ),
-            child: const Text('Reset'),
+            child: Text(l10n.reset),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMessagesSection(MistPalette p) {
+  Widget _buildMessagesSection(MistPalette p, AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -588,7 +613,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Breathing message',
+            l10n.settingsBreathingMessage,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -600,13 +625,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             controller: _messageController,
             maxLines: 3,
             maxLength: 200,
-            decoration: const InputDecoration(
-              hintText: 'Take a moment to breathe and be present.',
+            decoration: InputDecoration(
+              hintText: l10n.defaultMindfulMessage,
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            'Time expired message',
+            l10n.settingsTimeExpiredMessage,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -618,9 +643,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             controller: _timeExpiredMessageController,
             maxLines: 3,
             maxLength: 200,
-            decoration: const InputDecoration(
-              hintText:
-                  'Your mindful time is complete. How much more time would you like?',
+            decoration: InputDecoration(
+              hintText: l10n.defaultTimeExpiredMessage,
             ),
           ),
         ],

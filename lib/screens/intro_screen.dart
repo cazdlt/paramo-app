@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
 import 'app_selection_screen.dart';
@@ -90,6 +91,7 @@ class _IntroScreenState extends State<IntroScreen>
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       body: SafeArea(
@@ -114,7 +116,7 @@ class _IntroScreenState extends State<IntroScreen>
                       ),
                       const SizedBox(height: 28),
                       Text(
-                        'HOW PÁRAMO WORKS',
+                        l10n.introEyebrow,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -125,7 +127,7 @@ class _IntroScreenState extends State<IntroScreen>
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'A quiet pause before the scroll.',
+                        l10n.introTitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 26,
@@ -137,7 +139,7 @@ class _IntroScreenState extends State<IntroScreen>
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Everything runs locally on your phone. No accounts, no tracking, no hard lockouts.',
+                        l10n.introSubtitle,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14.5,
@@ -159,9 +161,8 @@ class _IntroScreenState extends State<IntroScreen>
                             _buildStepRow(
                               p,
                               number: '01',
-                              title: 'Pick apps that pull you in',
-                              description:
-                                  'Choose the social, video, or news apps you want to open with intention.',
+                              title: l10n.introStep1Title,
+                              description: l10n.introStep1Desc,
                             ),
                             Divider(
                               height: 1,
@@ -172,9 +173,8 @@ class _IntroScreenState extends State<IntroScreen>
                             _buildStepRow(
                               p,
                               number: '02',
-                              title: 'Take a short breath',
-                              description:
-                                  'A brief breathing screen appears first to interrupt autopilot.',
+                              title: l10n.introStep2Title,
+                              description: l10n.introStep2Desc,
                             ),
                             Divider(
                               height: 1,
@@ -185,9 +185,8 @@ class _IntroScreenState extends State<IntroScreen>
                             _buildStepRow(
                               p,
                               number: '03',
-                              title: 'Decide your time',
-                              description:
-                                  'Step away or set a quick session limit with a gentle reminder when time is up.',
+                              title: l10n.introStep3Title,
+                              description: l10n.introStep3Desc,
                             ),
                           ],
                         ),
@@ -196,7 +195,7 @@ class _IntroScreenState extends State<IntroScreen>
                       const SizedBox(height: 28),
                       FilledButton(
                         onPressed: _isBusy ? null : _chooseApps,
-                        child: const Text('Choose apps to monitor'),
+                        child: Text(l10n.introChooseApps),
                       ),
                       const SizedBox(height: 8),
                       TextButton(
@@ -204,7 +203,7 @@ class _IntroScreenState extends State<IntroScreen>
                         style: TextButton.styleFrom(
                           foregroundColor: p.inkSecondary,
                         ),
-                        child: const Text('Skip for now'),
+                        child: Text(l10n.introSkip),
                       ),
                     ],
                   ),

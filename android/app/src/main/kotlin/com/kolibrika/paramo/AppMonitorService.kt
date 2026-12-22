@@ -53,6 +53,8 @@ class AppMonitorService : Service() {
     @Volatile
     private var isUsageAccessMissing = false
     @Volatile
+    private var isOverlayPermissionMissing = false
+    @Volatile
     private var pendingCursorReset = false
     @Volatile
     private var lastForegroundPackage: String? = null
@@ -110,6 +112,10 @@ class AppMonitorService : Service() {
                 )
             }
             return mode == AppOpsManager.MODE_ALLOWED
+        }
+
+        fun isOverlayPermissionGranted(context: Context): Boolean {
+            return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
         }
     }
 
@@ -206,10 +212,10 @@ class AppMonitorService : Service() {
             notificationManager.deleteNotificationChannel(OLD_CHANNEL_ID)
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "App Monitoring Service",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Monitors app usage for mindful breaks"
+                description = getString(R.string.notification_channel_description)
                 setShowBadge(false)
             }
             notificationManager.createNotificationChannel(channel)
@@ -234,18 +240,40 @@ class AppMonitorService : Service() {
 
         val session = timeLimitedSession
         if (session == null) {
-            if (isUsageAccessMissing) {
+            if (isUsageAccessMissing || isOverlayPermissionMissing) {
+                val title = when {
+                    isUsageAccessMissing && isOverlayPermissionMissing ->
+                        getString(R.string.notification_permissions_required)
+                    isUsageAccessMissing ->
+                        getString(R.string.notification_usage_access_required)
+                    else ->
+                        getString(R.string.notification_overlay_required)
+                }
+                val appCount = config.selectedApps.size
                 builder
                     .setShowWhen(false)
                     .setUsesChronometer(false)
-                    .setContentTitle("Usage access required")
-                    .setContentText("Tap to restore monitoring for ${config.selectedApps.size} apps")
+                    .setContentTitle(title)
+                    .setContentText(
+                        resources.getQuantityString(
+                            R.plurals.notification_restore_monitoring,
+                            appCount,
+                            appCount
+                        )
+                    )
             } else {
+                val appCount = config.selectedApps.size
                 builder
                     .setShowWhen(false)
                     .setUsesChronometer(false)
-                    .setContentTitle("Páramo Active")
-                    .setContentText("Monitoring ${config.selectedApps.size} apps")
+                    .setContentTitle(getString(R.string.notification_active_title))
+                    .setContentText(
+                        resources.getQuantityString(
+                            R.plurals.notification_monitoring_apps,
+                            appCount,
+                            appCount
+                        )
+                    )
             }
             return builder.build()
         }
@@ -257,16 +285,16 @@ class AppMonitorService : Service() {
             builder
                 .setShowWhen(false)
                 .setUsesChronometer(false)
-                .setContentTitle("${session.appName} — Time Limit Paused")
-                .setContentText("$minutes:$seconds remaining")
+                .setContentTitle(getString(R.string.notification_session_paused_title, session.appName))
+                .setContentText(getString(R.string.time_remaining_value, minutes, seconds))
         } else {
             builder
                 .setShowWhen(true)
                 .setWhen(session.expiresAtMillis)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .setContentTitle("${session.appName} — Time Limit Active")
-                .setContentText("Time remaining")
+                .setContentTitle(getString(R.string.notification_session_active_title, session.appName))
+                .setContentText(getString(R.string.notification_time_remaining_label))
         }
 
         return builder.build()
@@ -294,10 +322,12 @@ class AppMonitorService : Service() {
         return powerManager.isInteractive && !keyguardManager.isKeyguardLocked
     }
 
-    private fun refreshUsageAccessState() {
-        val missing = !isUsageAccessGranted(this)
-        if (missing != isUsageAccessMissing) {
-            isUsageAccessMissing = missing
+    private fun refreshPermissionStates() {
+        val usageMissing = !isUsageAccessGranted(this)
+        val overlayMissing = !isOverlayPermissionGranted(this)
+        if (usageMissing != isUsageAccessMissing || overlayMissing != isOverlayPermissionMissing) {
+            isUsageAccessMissing = usageMissing
+            isOverlayPermissionMissing = overlayMissing
             if (isMonitoringActive) {
                 mainHandler.post { updateNotification() }
             }
@@ -316,7 +346,7 @@ class AppMonitorService : Service() {
 
     private fun startPolling() {
         val handler = pollHandler ?: return
-        refreshUsageAccessState()
+        refreshPermissionStates()
         if (isPolling) {
             nudgePoll()
             return
@@ -364,11 +394,11 @@ class AppMonitorService : Service() {
             if (wasKeyguardLocked) {
                 wasKeyguardLocked = false
                 pendingCursorReset = true
-                refreshUsageAccessState()
+                refreshPermissionStates()
                 mainHandler.post { handleUserUnlocked() }
             }
 
-            if (!isUsageAccessMissing) {
+            if (!isUsageAccessMissing && !isOverlayPermissionMissing) {
                 pollForegroundApp()
             }
 
@@ -645,6 +675,13 @@ class AppMonitorService : Service() {
     }
 
     private fun showDelayScreen(packageName: String) {
+        if (!isOverlayPermissionGranted(this)) {
+            isOverlayPermissionMissing = true
+            isDelayScreenActive = false
+            currentDelayPackage = null
+            updateNotification()
+            return
+        }
         try {
             val appName = config.appNames[packageName] ?: packageName
             val intent = Intent(this, DelayActivity::class.java).apply {
@@ -667,6 +704,11 @@ class AppMonitorService : Service() {
     }
 
     private fun showTimeExpiredScreen(session: SessionData) {
+        if (!isOverlayPermissionGranted(this)) {
+            isOverlayPermissionMissing = true
+            updateNotification()
+            return
+        }
         try {
             val intent = Intent(this, TimeExpiredActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -902,7 +944,7 @@ class AppMonitorService : Service() {
                 addAction(Intent.ACTION_USER_PRESENT)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(screenStateReceiver, screenFilter, Context.RECEIVER_EXPORTED)
+                registerReceiver(screenStateReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 registerReceiver(screenStateReceiver, screenFilter)
             }
