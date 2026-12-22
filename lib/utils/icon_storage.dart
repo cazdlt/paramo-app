@@ -5,7 +5,7 @@ class IconStorage {
   static const String _iconPrefix = 'app_icon_';
 
   static Future<String> saveIcon(String packageName, List<int> bytes) async {
-    final directory = await getTemporaryDirectory();
+    final directory = await getApplicationSupportDirectory();
     final sanitized = _sanitizePackageName(packageName);
     final file = File('${directory.path}/$_iconPrefix$sanitized.png');
     await file.writeAsBytes(bytes);
@@ -24,7 +24,7 @@ class IconStorage {
 
   static Future<void> cleanupUnusedIcons(Set<String> activePackages) async {
     try {
-      final directory = await getTemporaryDirectory();
+      final directory = await getApplicationSupportDirectory();
       final files = await directory
           .list()
           .where((f) => f is File)

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../models/stats_models.dart';
@@ -85,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final pauseTimerOnLeave = prefs.getBool('pause_timer_on_leave') ?? false;
     final monitoring = prefs.getBool('is_monitoring') ?? false;
 
+    if (!mounted) return;
     setState(() {
       _selectedApps = apps;
       _appNames = appNames;
@@ -99,7 +101,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
 
     if (_isMonitoring) {
-      await AppMonitorService.startMonitoring();
+      final usageGranted = await AppMonitorService.isUsageAccessGranted();
+      final overlayGranted = await Permission.systemAlertWindow.isGranted;
+      if (usageGranted && overlayGranted) {
+        await AppMonitorService.startMonitoring();
+      }
     }
   }
 

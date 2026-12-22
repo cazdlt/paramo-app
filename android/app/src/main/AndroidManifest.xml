@@ -52,7 +52,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="App monitoring for Páramo"/>
+                android:value="User-initiated foreground service that detects when selected apps open via UsageStatsManager to show mindful breathing pauses and enforce local session time limits on-device."/>
         </service>
 
         <!-- Delay Screen Activity -->
@@ -84,7 +84,7 @@
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"
-            android:exported="false"
+            android:exported="true"
             android:process=":monitor">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
