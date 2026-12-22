@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidad — Páramo</title>
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/"><img src="/assets/icon.png" alt="Páramo"><span>Páramo</span></a>
+      <nav aria-label="Idioma">
+        <a href="/privacy" class="active">ES</a>
+        <a href="/privacy/en">EN</a>
+        <a href="/privacy/pt">PT</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Política de Privacidad</h1>
+      <p class="meta">Páramo (<code>com.kolibrika.paramo</code>) &middot; Desarrollada por ZDLT Labs &middot; Última actualización: 22 de diciembre de 2026</p>
+      <p>Páramo es una aplicación de bienestar digital desarrollada por ZDLT Labs. Funciona de manera 100 % local en tu dispositivo y ni siquiera solicita el permiso <code>INTERNET</code> en su versión de producción.</p>
+
+      <h2>Datos que no recopilamos</h2>
+      <ul>
+        <li>No recopilamos, transmitimos, almacenamos en servidores externos ni compartimos información personal, identificadores de dispositivo, historial de navegación, contraseñas ni contenido de pantalla.</li>
+        <li>No utilizamos SDKs de analítica de terceros, rastreadores ni publicidad.</li>
+      </ul>
+
+      <h2>Permisos del sistema y su uso local</h2>
+      <ul>
+        <li><strong>Acceso de uso (<code>PACKAGE_USAGE_STATS</code>):</strong> se utiliza únicamente en el dispositivo para detectar qué aplicación está en primer plano (<code>UsageStatsManager.queryEvents()</code>) y mostrar la pantalla de pausa consciente cuando abres una app que tú seleccionaste.</li>
+        <li><strong>Mostrar sobre otras apps (<code>SYSTEM_ALERT_WINDOW</code>):</strong> permite mostrar las pantallas de pausa o tiempo agotado y el recordatorio flotante discreto al cambiar de app durante una sesión activa.</li>
+        <li><strong>Lista de aplicaciones lanzables (<code>&lt;queries&gt;</code>, sin <code>QUERY_ALL_PACKAGES</code>):</strong> se consulta localmente mediante <code>ACTION_MAIN</code> + <code>CATEGORY_LAUNCHER</code> únicamente para poblar el selector de apps que decides monitorear.</li>
+        <li><strong>Servicio en primer plano (<code>FOREGROUND_SERVICE_SPECIAL_USE</code>), Notificaciones opcionales (<code>POST_NOTIFICATIONS</code>), Alarmas exactas opcionales (<code>SCHEDULE_EXACT_ALARM</code>) y Arranque (<code>RECEIVE_BOOT_COMPLETED</code>):</strong> mantienen el servicio ligero de monitoreo iniciado por ti, muestran el temporizador de la sesión activa si activas las notificaciones, disparan el recordatorio al finalizar el tiempo y reanudan el monitoreo tras reiniciar el dispositivo.</li>
+      </ul>
+
+      <h2>Almacenamiento local</h2>
+      <p>Tu lista de aplicaciones seleccionadas, configuración de pausas (<code>monitor_config.json</code> y preferencias locales) y estadísticas de sesiones (base SQLite local <code>mindful_stats.db</code>) se guardan exclusivamente en tu dispositivo, con el respaldo automático en la nube desactivado (<code>android:allowBackup="false"</code>). Puedes borrar las estadísticas desde Ajustes o eliminar todos los datos desinstalando la aplicación.</p>
+
+      <h2>Cambios a esta política</h2>
+      <p>Si en una versión futura cambia la forma en que la aplicación maneja información o permisos, actualizaremos esta página y su fecha de modificación.</p>
+
+      <h2>Contacto</h2>
+      <p>Si tienes dudas sobre esta política de privacidad, escribe a <a class="link" href="mailto:zdlt.kolibrika@gmail.com">zdlt.kolibrika@gmail.com</a>.</p>
+    </main>
+    <footer>ZDLT Labs &middot; <code>com.kolibrika.paramo</code> &middot; <a href="/">Inicio</a></footer>
+  </div>
+</body>
+</html>

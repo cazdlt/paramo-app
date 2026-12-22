@@ -66,10 +66,10 @@ flutter run -d <device_id>                  # Manual run
 - **Lifecycle**: `DelayActivity` and `TimeExpiredActivity` stop `BreathingHaloView` animations and finish themselves in `onStop`.
 - **App Search (`AppSelectionScreen`)**: Ranked relevance matching (exact name > startsWith > word startsWith > name contains > package contains).
 
-## Website & Privacy Policy (Cloudflare Workers)
-- **Worker**: `paramo-site` (Cloudflare account `strtchy`, zone `kolibrika.com`), source versioned in `site/worker.js` and `site/wrangler.jsonc`.
-- **URLs**: `https://paramo.kolibrika.com/` (landing), `https://paramo.kolibrika.com/privacy` (ES), `https://paramo.kolibrika.com/privacy/en` (EN).
-- Keep `/privacy` and `/privacy/en` aligned with `AndroidManifest.xml` (currently `<queries>` instead of `QUERY_ALL_PACKAGES`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`, and `android:allowBackup="false"`).
+## Website & Privacy Policy (Cloudflare Workers Static Assets)
+- **Worker**: `paramo-site` (Cloudflare account `strtchy`, zone `kolibrika.com`), source versioned in `site/public/` and `site/wrangler.jsonc` (pure static assets, no JS Worker).
+- **URLs**: `https://paramo.kolibrika.com/` (ES landing), `/en` (EN landing), `/pt` (PT-BR landing), `/privacy` (ES), `/privacy/en` (EN), `/privacy/pt` (PT-BR).
+- Keep `/privacy*` aligned with `AndroidManifest.xml` (currently `<queries>` instead of `QUERY_ALL_PACKAGES`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`, and `android:allowBackup="false"`).
 
 ## Design System & Theming
 - **Palette & Tokens (`lib/theme/app_theme.dart`)**: `MistPalette` (`ThemeExtension`) defines Light (`#EFF2EE` canvas, `#F8FAF7` surface, `#2C463B` accent) and Dark (`#101613` canvas, `#18211D` surface, `#9CC2B0` accent) mineral tokens. No heavy card elevations or decorative icons/emojis.
