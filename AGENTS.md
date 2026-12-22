@@ -78,8 +78,8 @@ flutter run -d <device_id>                  # Manual run
 - **Native Pause Overlays (`PauseScreenStyle.kt`)**: Shared radial gradient background derived from `backgroundColor`, luminance-based foreground contrast, pill `RippleDrawable` buttons, and `BreathingHaloView` (`Canvas` concentric halo + countdown progress arc). Default pause color: Deep Moss (`0xFF1E2E27`).
 
 ## Localization (i18n)
-- **Flutter**: Configured via `l10n.yaml` (`arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `generate: true` in `pubspec.yaml`). Generated `AppLocalizations` is wired in `lib/main.dart` (`localizationsDelegates`, `supportedLocales`, `onGenerateTitle`).
-- **Android native (`:monitor`)**: All notification, channel, and overlay strings live in `android/app/src/main/res/values/strings.xml` (using `<plurals>` for app counts) and are referenced via `R.string` / `R.plurals` (plus `@string/app_name` in `AndroidManifest.xml`).
+- **Flutter**: Configured via `l10n.yaml` (`arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `generate: true` in `pubspec.yaml`). Supported locales: `en` (`app_en.arb`) and `es` (`app_es.arb`). Generated `AppLocalizations` is wired in `lib/main.dart` (`localizationsDelegates`, `supportedLocales`, `onGenerateTitle`).
+- **Android native (`:monitor`)**: All notification, channel, and overlay strings live in `android/app/src/main/res/values/strings.xml` (EN) and `android/app/src/main/res/values-es/strings.xml` (ES), using `<plurals>` for app counts and referenced via `R.string` / `R.plurals` (plus `@string/app_name` in `AndroidManifest.xml`).
 - **Maintenance**: Run `flutter gen-l10n` after editing ARB files.
 
 ## Code Conventions
