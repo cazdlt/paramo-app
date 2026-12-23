@@ -79,7 +79,7 @@
 
   "introEyebrow": "HOW IT WORKS",
   "introTitle": "A moment before you scroll.",
-  "introSubtitle": "Everything stays on your phone. No accounts, no tracking, no hard lockouts.",
+  "introSubtitle": "Everything stays on your phone. It doesn't block apps or replace Digital Wellbeing — it just adds a pause before you open them.",
   "introStep1Title": "Pick the apps that pull you in",
   "introStep1Desc": "Social, video, news — anything you tend to open without thinking.",
   "introStep2Title": "Pause for a few seconds",
@@ -87,6 +87,7 @@
   "introStep3Title": "Decide how long to stay",
   "introStep3Desc": "Close it and move on, or set a quick time limit with a gentle nudge when it's up.",
   "introChooseApps": "Choose apps",
+  "introGetStarted": "Get started",
   "introSkip": "Not now",
 
   "permissionsTitle": "Let's set up Páramo",
@@ -99,11 +100,26 @@
   },
   "permissionsRequired": "Required",
   "permissionsRecommended": "Optional",
+  "permissionsStepProgress": "Step {current} of {total}",
+  "@permissionsStepProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "permissionsRequiredBadge": "Required",
+  "permissionsOptionalBadge": "Optional",
+  "permissionsSkip": "Skip",
+  "permissionsEnableAction": "Open settings",
+  "permissionsGrantAction": "Allow",
   "permissionsUsageAccessTitle": "Usage access",
   "permissionsUsageAccessDesc": "Lets Páramo notice when you open one of your chosen apps.",
-  "permissionsUsageAccessHint": "Find Páramo in the list and switch on usage access.",
+  "permissionsUsageAccessHint": "On the next screen, find Páramo and turn on the switch. Then come back here.",
+  "permissionsUsageAccessStillOff": "Not turned on yet. Find Páramo in the list and switch it on.",
   "permissionsOverlayTitle": "Display over other apps",
   "permissionsOverlayDesc": "Lets the pause screen show up right before the app opens.",
+  "permissionsOverlayHint": "On the next screen you'll see all your apps. Find Páramo (not your social apps) and turn on the switch. Then come back here.",
+  "permissionsOverlayStillOff": "Not turned on yet. Scroll to Páramo (not Instagram or other apps) and switch it on.",
   "permissionsOverlayRequiredError": "Needed to show the pause screen over other apps",
   "permissionsNotificationsTitle": "Notifications",
   "permissionsNotificationsDesc": "Shows how much time you have left in the status bar.",
@@ -119,6 +135,14 @@
   },
 
   "appSelectionTitle": "Choose apps",
+  "appSelectionOnboardingTitle": "Pick your apps",
+  "appSelectionOnboardingCta": "Start pausing ({count})",
+  "@appSelectionOnboardingCta": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "appSelectionOnboardingEmptyCta": "Pick at least 1 app",
   "appSelectionSearchHint": "Search apps",
   "appSelectionNoAppsFound": "No apps found",
   "appSelectionNoMatches": "No matches",
@@ -135,14 +159,15 @@
   "settingsThemeDark": "Dark",
   "settingsBreathDuration": "Pause length",
   "settingsBreathingDelay": "Before opening",
+  "settingsBreathingDelayHint": "How many seconds you wait before choosing whether to open the app.",
   "settingsSecondsValue": "{seconds, plural, =1{1 second} other{{seconds} seconds}}",
   "@settingsSecondsValue": {
     "placeholders": {
       "seconds": { "type": "int" }
     }
   },
-  "settingsTimeLimitOptions": "Session limits",
-  "settingsTimeLimitDesc": "Pick up to 3 durations offered after each pause.",
+  "settingsTimeLimitOptions": "Options after pausing",
+  "settingsTimeLimitDesc": "After each pause we'll ask how long you want to stay. These are the buttons that will appear (up to 3).",
   "settingsMaxOptionsError": "You can pick up to 3 options",
   "settingsMinutesChip": "{minutes} min",
   "@settingsMinutesChip": {
@@ -157,7 +182,13 @@
   "settingsMindfulMessageRequired": "Write a short message for the pause screen",
   "settingsTimeExpiredMessageRequired": "Write a message for when time runs out",
   "settingsMinOneTimeLimit": "Keep at least one time limit",
+  "settingsCustomization": "Customization",
+  "settingsCustomizationDesc": "Pause screen color, preview, and messages",
   "settingsAdvanced": "Advanced",
+  "settingsAdvancedDesc": "Timer behavior, optional permissions, and data",
+  "settingsOptionalPermissions": "Optional permissions",
+  "settingsDigitalWellbeingTitle": "Works alongside Digital Wellbeing",
+  "settingsDigitalWellbeingDesc": "Páramo doesn't block apps or replace Digital Wellbeing. If you already have a system limit there, that block still takes priority.",
   "settingsPauseOnLeaveTitle": "Pause timer when you leave",
   "settingsPauseOnLeaveDesc": "Stops the countdown when you switch apps or lock your screen",
   "settingsData": "Data",

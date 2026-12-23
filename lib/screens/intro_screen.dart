@@ -1,16 +1,12 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
-import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
-import 'app_selection_screen.dart';
 
 class IntroScreen extends StatefulWidget {
-  final VoidCallback onComplete;
+  final VoidCallback onContinue;
 
-  const IntroScreen({super.key, required this.onComplete});
+  const IntroScreen({super.key, required this.onContinue});
 
   @override
   State<IntroScreen> createState() => _IntroScreenState();
@@ -18,10 +14,7 @@ class IntroScreen extends StatefulWidget {
 
 class _IntroScreenState extends State<IntroScreen>
     with SingleTickerProviderStateMixin {
-  static const String prefKeyHasSeenIntro = 'has_seen_intro';
-
   late final AnimationController _breathController;
-  bool _isBusy = false;
 
   @override
   void initState() {
@@ -36,56 +29,6 @@ class _IntroScreenState extends State<IntroScreen>
   void dispose() {
     _breathController.dispose();
     super.dispose();
-  }
-
-  Future<void> _chooseApps() async {
-    if (_isBusy) return;
-    setState(() => _isBusy = true);
-
-    try {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const AppSelectionScreen(selectedApps: []),
-        ),
-      );
-
-      if (!mounted) return;
-
-      if (result != null && result is Map<String, dynamic>) {
-        final selectedApps = List<String>.from(result['selectedApps'] ?? []);
-        final appNames = Map<String, String>.from(result['appNames'] ?? {});
-
-        if (selectedApps.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('selected_apps', json.encode(selectedApps));
-          await prefs.setString('app_names', json.encode(appNames));
-          await prefs.setBool('is_monitoring', true);
-          await prefs.setBool(prefKeyHasSeenIntro, true);
-          await AppMonitorService.syncConfig();
-          await AppMonitorService.startMonitoring();
-
-          if (!mounted) return;
-          widget.onComplete();
-          return;
-        }
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isBusy = false);
-      }
-    }
-  }
-
-  Future<void> _skipIntro() async {
-    if (_isBusy) return;
-    setState(() => _isBusy = true);
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(prefKeyHasSeenIntro, true);
-
-    if (!mounted) return;
-    widget.onComplete();
   }
 
   @override
@@ -194,16 +137,8 @@ class _IntroScreenState extends State<IntroScreen>
                       const Spacer(),
                       const SizedBox(height: 28),
                       FilledButton(
-                        onPressed: _isBusy ? null : _chooseApps,
-                        child: Text(l10n.introChooseApps),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _isBusy ? null : _skipIntro,
-                        style: TextButton.styleFrom(
-                          foregroundColor: p.inkSecondary,
-                        ),
-                        child: Text(l10n.introSkip),
+                        onPressed: widget.onContinue,
+                        child: Text(l10n.introGetStarted),
                       ),
                     ],
                   ),

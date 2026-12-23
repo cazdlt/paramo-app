@@ -373,7 +373,7 @@ abstract class AppLocalizations {
   /// No description provided for @introSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Everything stays on your phone. No accounts, no tracking, no hard lockouts.'**
+  /// **'Everything stays on your phone. It doesn\'t block apps or replace Digital Wellbeing — it just adds a pause before you open them.'**
   String get introSubtitle;
 
   /// No description provided for @introStep1Title.
@@ -418,6 +418,12 @@ abstract class AppLocalizations {
   /// **'Choose apps'**
   String get introChooseApps;
 
+  /// No description provided for @introGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get introGetStarted;
+
   /// No description provided for @introSkip.
   ///
   /// In en, this message translates to:
@@ -454,6 +460,42 @@ abstract class AppLocalizations {
   /// **'Optional'**
   String get permissionsRecommended;
 
+  /// No description provided for @permissionsStepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String permissionsStepProgress(int current, int total);
+
+  /// No description provided for @permissionsRequiredBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get permissionsRequiredBadge;
+
+  /// No description provided for @permissionsOptionalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get permissionsOptionalBadge;
+
+  /// No description provided for @permissionsSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get permissionsSkip;
+
+  /// No description provided for @permissionsEnableAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get permissionsEnableAction;
+
+  /// No description provided for @permissionsGrantAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get permissionsGrantAction;
+
   /// No description provided for @permissionsUsageAccessTitle.
   ///
   /// In en, this message translates to:
@@ -469,8 +511,14 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsUsageAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'Find Páramo in the list and switch on usage access.'**
+  /// **'On the next screen, find Páramo and turn on the switch. Then come back here.'**
   String get permissionsUsageAccessHint;
+
+  /// No description provided for @permissionsUsageAccessStillOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not turned on yet. Find Páramo in the list and switch it on.'**
+  String get permissionsUsageAccessStillOff;
 
   /// No description provided for @permissionsOverlayTitle.
   ///
@@ -483,6 +531,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lets the pause screen show up right before the app opens.'**
   String get permissionsOverlayDesc;
+
+  /// No description provided for @permissionsOverlayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next screen you\'ll see all your apps. Find Páramo (not your social apps) and turn on the switch. Then come back here.'**
+  String get permissionsOverlayHint;
+
+  /// No description provided for @permissionsOverlayStillOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not turned on yet. Scroll to Páramo (not Instagram or other apps) and switch it on.'**
+  String get permissionsOverlayStillOff;
 
   /// No description provided for @permissionsOverlayRequiredError.
   ///
@@ -537,6 +597,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose apps'**
   String get appSelectionTitle;
+
+  /// No description provided for @appSelectionOnboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your apps'**
+  String get appSelectionOnboardingTitle;
+
+  /// No description provided for @appSelectionOnboardingCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Start pausing ({count})'**
+  String appSelectionOnboardingCta(int count);
+
+  /// No description provided for @appSelectionOnboardingEmptyCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least 1 app'**
+  String get appSelectionOnboardingEmptyCta;
 
   /// No description provided for @appSelectionSearchHint.
   ///
@@ -598,6 +676,12 @@ abstract class AppLocalizations {
   /// **'Before opening'**
   String get settingsBreathingDelay;
 
+  /// No description provided for @settingsBreathingDelayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many seconds you wait before choosing whether to open the app.'**
+  String get settingsBreathingDelayHint;
+
   /// No description provided for @settingsSecondsValue.
   ///
   /// In en, this message translates to:
@@ -607,13 +691,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsTimeLimitOptions.
   ///
   /// In en, this message translates to:
-  /// **'Session limits'**
+  /// **'Options after pausing'**
   String get settingsTimeLimitOptions;
 
   /// No description provided for @settingsTimeLimitDesc.
   ///
   /// In en, this message translates to:
-  /// **'Pick up to 3 durations offered after each pause.'**
+  /// **'After each pause we\'ll ask how long you want to stay. These are the buttons that will appear (up to 3).'**
   String get settingsTimeLimitDesc;
 
   /// No description provided for @settingsMaxOptionsError.
@@ -670,11 +754,47 @@ abstract class AppLocalizations {
   /// **'Keep at least one time limit'**
   String get settingsMinOneTimeLimit;
 
+  /// No description provided for @settingsCustomization.
+  ///
+  /// In en, this message translates to:
+  /// **'Customization'**
+  String get settingsCustomization;
+
+  /// No description provided for @settingsCustomizationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause screen color, preview, and messages'**
+  String get settingsCustomizationDesc;
+
   /// No description provided for @settingsAdvanced.
   ///
   /// In en, this message translates to:
   /// **'Advanced'**
   String get settingsAdvanced;
+
+  /// No description provided for @settingsAdvancedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer behavior, optional permissions, and data'**
+  String get settingsAdvancedDesc;
+
+  /// No description provided for @settingsOptionalPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional permissions'**
+  String get settingsOptionalPermissions;
+
+  /// No description provided for @settingsDigitalWellbeingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Works alongside Digital Wellbeing'**
+  String get settingsDigitalWellbeingTitle;
+
+  /// No description provided for @settingsDigitalWellbeingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Páramo doesn\'t block apps or replace Digital Wellbeing. If you already have a system limit there, that block still takes priority.'**
+  String get settingsDigitalWellbeingDesc;
 
   /// No description provided for @settingsPauseOnLeaveTitle.
   ///

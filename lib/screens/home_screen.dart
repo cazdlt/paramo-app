@@ -309,15 +309,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 12),
               _buildSelectedAppsSection(p, l10n),
-              const SizedBox(height: 28),
-              _buildSectionHeader(
-                p,
-                title: l10n.homeBreathingScreen,
-                actionLabel: l10n.adjust,
-                onAction: _navigateToSettings,
-              ),
-              const SizedBox(height: 12),
-              _buildPauseSummaryCard(p, l10n),
             ],
           ),
         ),
@@ -585,76 +576,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
             Icon(Icons.chevron_right_rounded, color: p.inkTertiary, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPauseSummaryCard(MistPalette p, AppLocalizations l10n) {
-    final limitsLabel = _timeLimitOptions.isEmpty
-        ? l10n.homeNoLimits
-        : l10n.homeLimitsMinutes(_timeLimitOptions.join(', '));
-    final displayedMessage = _mindfulMessage ?? l10n.defaultMindfulMessage;
-
-    return InkWell(
-      onTap: _navigateToSettings,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: _backgroundColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: p.divider, width: 1),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.homeBreathDuration(_delaySeconds),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: p.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  limitsLabel,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: p.inkSecondary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '"$displayedMessage"',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5,
-                height: 1.45,
-                color: p.inkSecondary,
-              ),
-            ),
           ],
         ),
       ),

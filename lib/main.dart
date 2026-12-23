@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/intro_screen.dart';
+import 'screens/app_selection_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/app_monitor_service.dart';
 import 'theme/app_theme.dart';
@@ -55,6 +56,7 @@ class _InitialScreenState extends State<InitialScreen> {
   bool _isLoading = true;
   bool _hasPermissions = false;
   bool _hasSeenIntro = false;
+  bool _introPassed = false;
 
   @override
   void initState() {
@@ -106,7 +108,7 @@ class _InitialScreenState extends State<InitialScreen> {
       );
     }
 
-    if (!_hasPermissions) {
+    if (_hasSeenIntro && !_hasPermissions) {
       return PermissionsScreen(
         onPermissionsGranted: () {
           setState(() {
@@ -117,8 +119,30 @@ class _InitialScreenState extends State<InitialScreen> {
     }
 
     if (!_hasSeenIntro) {
-      return IntroScreen(
-        onComplete: () {
+      if (!_introPassed && !_hasPermissions) {
+        return IntroScreen(
+          onContinue: () {
+            setState(() {
+              _introPassed = true;
+            });
+          },
+        );
+      }
+
+      if (!_hasPermissions) {
+        return PermissionsScreen(
+          onPermissionsGranted: () {
+            setState(() {
+              _hasPermissions = true;
+            });
+          },
+        );
+      }
+
+      return AppSelectionScreen(
+        selectedApps: const [],
+        isOnboarding: true,
+        onOnboardingComplete: () {
           setState(() {
             _hasSeenIntro = true;
           });

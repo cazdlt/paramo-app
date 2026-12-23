@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
@@ -27,17 +28,23 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   late int _delaySeconds;
   late TextEditingController _messageController;
   late Color _backgroundColor;
   late List<int> _timeLimitOptions;
   late TextEditingController _timeExpiredMessageController;
   late bool _pauseTimerOnLeave;
+  bool _customizationExpanded = false;
+  bool _advancedExpanded = false;
+  bool _notificationGranted = true;
+  bool _exactAlarmGranted = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _delaySeconds = widget.delaySeconds;
     _messageController = TextEditingController(text: widget.mindfulMessage)
       ..addListener(_onMessageChanged);
@@ -47,6 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: widget.timeExpiredMessage,
     );
     _pauseTimerOnLeave = widget.pauseTimerOnLeave;
+    _checkOptionalPermissions();
   }
 
   void _onMessageChanged() {
@@ -57,10 +65,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _messageController.removeListener(_onMessageChanged);
     _messageController.dispose();
     _timeExpiredMessageController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkOptionalPermissions();
+    }
+  }
+
+  Future<void> _checkOptionalPermissions() async {
+    final notification = await Permission.notification.isGranted;
+    final exactAlarm = await Permission.scheduleExactAlarm.isGranted;
+    if (!mounted) return;
+    setState(() {
+      _notificationGranted = notification;
+      _exactAlarmGranted = exactAlarm;
+    });
+  }
+
+  Future<void> _requestNotificationPermission() async {
+    await Permission.notification.request();
+    await _checkOptionalPermissions();
+  }
+
+  Future<void> _requestExactAlarmPermission() async {
+    await Permission.scheduleExactAlarm.request();
+    await _checkOptionalPermissions();
   }
 
   void _saveSettings() {
@@ -151,8 +187,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildLivePreview(p, l10n),
-              const SizedBox(height: 24),
               _buildSectionTitle(p, l10n.settingsAppearance),
               const SizedBox(height: 10),
               _buildThemeSelector(p, l10n),
@@ -165,21 +199,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 10),
               _buildTimeLimitsSection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsScreenBackground),
-              const SizedBox(height: 10),
-              _buildColorSection(p, l10n),
-              const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsMessages),
-              const SizedBox(height: 10),
-              _buildMessagesSection(p, l10n),
-              const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsAdvanced),
-              const SizedBox(height: 10),
-              _buildAdvancedSection(p, l10n),
-              const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsData),
-              const SizedBox(height: 10),
-              _buildDataSection(p, l10n),
+              _buildCollapsibleCard(
+                p,
+                title: l10n.settingsCustomization,
+                subtitle: l10n.settingsCustomizationDesc,
+                expanded: _customizationExpanded,
+                onToggle: () => setState(
+                  () => _customizationExpanded = !_customizationExpanded,
+                ),
+                children: [
+                  _buildLivePreview(p, l10n),
+                  const SizedBox(height: 20),
+                  Text(
+                    l10n.settingsScreenBackground,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildColorSwatches(p, l10n),
+                  const SizedBox(height: 20),
+                  _buildMessagesFields(p, l10n),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildCollapsibleCard(
+                p,
+                title: l10n.settingsAdvanced,
+                subtitle: l10n.settingsAdvancedDesc,
+                expanded: _advancedExpanded,
+                onToggle: () =>
+                    setState(() => _advancedExpanded = !_advancedExpanded),
+                children: [
+                  _buildPauseOnLeaveRow(p, l10n),
+                  if (!_notificationGranted || !_exactAlarmGranted) ...[
+                    const SizedBox(height: 16),
+                    Divider(height: 1, color: p.divider),
+                    const SizedBox(height: 16),
+                    _buildOptionalPermissionsBlock(p, l10n),
+                  ],
+                  const SizedBox(height: 16),
+                  Divider(height: 1, color: p.divider),
+                  const SizedBox(height: 16),
+                  _buildResetStatsRow(p, l10n),
+                  const SizedBox(height: 16),
+                  Divider(height: 1, color: p.divider),
+                  const SizedBox(height: 14),
+                  _buildDigitalWellbeingNote(p, l10n),
+                ],
+              ),
               const SizedBox(height: 28),
               FilledButton(
                 onPressed: _saveSettings,
@@ -362,6 +432,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.settingsBreathingDelayHint,
+            style: TextStyle(fontSize: 13.5, height: 1.4, color: p.inkSecondary),
+          ),
           const SizedBox(height: 8),
           Slider(
             value: _delaySeconds.toDouble(),
@@ -475,181 +550,342 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget _buildColorSection(MistPalette p, AppLocalizations l10n) {
+  Widget _buildCollapsibleCard(
+    MistPalette p, {
+    required String title,
+    required String subtitle,
+    required bool expanded,
+    required VoidCallback onToggle,
+    required List<Widget> children,
+  }) {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: AppTheme.pauseSwatches.map((swatch) {
-          final isSelected =
-              _backgroundColor.toARGB32() == swatch.color.toARGB32();
-          return GestureDetector(
-            onTap: () => setState(() => _backgroundColor = swatch.color),
-            child: Tooltip(
-              message: _swatchName(l10n, swatch.id),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: swatch.color,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected ? p.accent : p.divider,
-                    width: isSelected ? 3 : 1,
-                  ),
-                ),
-                child: isSelected
-                    ? const Icon(
-                        Icons.check_rounded,
-                        color: Color(0xFFECF2EE),
-                        size: 20,
-                      )
-                    : null,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildAdvancedSection(MistPalette p, AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.settingsPauseOnLeaveTitle,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: p.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.settingsPauseOnLeaveDesc,
-                  style: TextStyle(fontSize: 13, color: p.inkSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Switch(
-            value: _pauseTimerOnLeave,
-            onChanged: (value) => setState(() => _pauseTimerOnLeave = value),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDataSection(MistPalette p, AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.settingsResetStatsTitle,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: p.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.settingsResetStatsDesc,
-                  style: TextStyle(fontSize: 13, color: p.inkSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          TextButton(
-            onPressed: _confirmResetStats,
-            style: TextButton.styleFrom(
-              foregroundColor: p.warning,
-              backgroundColor: p.surfaceMuted,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(l10n.reset),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessagesSection(MistPalette p, AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.settingsBreathingMessage,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: p.ink,
+          InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(20),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: p.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: p.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: p.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _messageController,
-            maxLines: 3,
-            maxLength: 200,
-            decoration: InputDecoration(
-              hintText: l10n.defaultMindfulMessage,
+          if (expanded) ...[
+            Divider(height: 1, indent: 18, endIndent: 18, color: p.divider),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.settingsTimeExpiredMessage,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: p.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _timeExpiredMessageController,
-            maxLines: 3,
-            maxLength: 200,
-            decoration: InputDecoration(
-              hintText: l10n.defaultTimeExpiredMessage,
-            ),
-          ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildColorSwatches(MistPalette p, AppLocalizations l10n) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: AppTheme.pauseSwatches.map((swatch) {
+        final isSelected =
+            _backgroundColor.toARGB32() == swatch.color.toARGB32();
+        return GestureDetector(
+          onTap: () => setState(() => _backgroundColor = swatch.color),
+          child: Tooltip(
+            message: _swatchName(l10n, swatch.id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: swatch.color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? p.accent : p.divider,
+                  width: isSelected ? 3 : 1,
+                ),
+              ),
+              child: isSelected
+                  ? const Icon(
+                      Icons.check_rounded,
+                      color: Color(0xFFECF2EE),
+                      size: 20,
+                    )
+                  : null,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildPauseOnLeaveRow(MistPalette p, AppLocalizations l10n) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.settingsPauseOnLeaveTitle,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: p.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.settingsPauseOnLeaveDesc,
+                style: TextStyle(fontSize: 13, color: p.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Switch(
+          value: _pauseTimerOnLeave,
+          onChanged: (value) => setState(() => _pauseTimerOnLeave = value),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOptionalPermissionsBlock(MistPalette p, AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.settingsOptionalPermissions,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: p.ink,
+          ),
+        ),
+        if (!_notificationGranted) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.permissionsNotificationsTitle,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.permissionsNotificationsDesc,
+                      style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              TextButton(
+                onPressed: _requestNotificationPermission,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.accent,
+                  backgroundColor: p.surfaceMuted,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(l10n.enable),
+              ),
+            ],
+          ),
+        ],
+        if (!_exactAlarmGranted) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.permissionsExactAlarmsTitle,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.permissionsExactAlarmsDesc,
+                      style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              TextButton(
+                onPressed: _requestExactAlarmPermission,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.accent,
+                  backgroundColor: p.surfaceMuted,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(l10n.enable),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildResetStatsRow(MistPalette p, AppLocalizations l10n) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.settingsResetStatsTitle,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: p.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.settingsResetStatsDesc,
+                style: TextStyle(fontSize: 13, color: p.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        TextButton(
+          onPressed: _confirmResetStats,
+          style: TextButton.styleFrom(
+            foregroundColor: p.warning,
+            backgroundColor: p.surfaceMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            shape: const StadiumBorder(),
+          ),
+          child: Text(l10n.reset),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDigitalWellbeingNote(MistPalette p, AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.settingsDigitalWellbeingTitle,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: p.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.settingsDigitalWellbeingDesc,
+          style: TextStyle(fontSize: 13, height: 1.45, color: p.inkTertiary),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMessagesFields(MistPalette p, AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.settingsBreathingMessage,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: p.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _messageController,
+          maxLines: 3,
+          maxLength: 200,
+          decoration: InputDecoration(hintText: l10n.defaultMindfulMessage),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l10n.settingsTimeExpiredMessage,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: p.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _timeExpiredMessageController,
+          maxLines: 3,
+          maxLength: 200,
+          decoration: InputDecoration(hintText: l10n.defaultTimeExpiredMessage),
+        ),
+      ],
     );
   }
 }

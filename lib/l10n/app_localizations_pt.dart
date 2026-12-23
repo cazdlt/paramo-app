@@ -180,7 +180,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get introSubtitle =>
-      'Tudo fica no seu celular. Sem contas, sem rastreamento e sem bloqueios rígidos.';
+      'Tudo fica no seu celular. Não bloqueia apps nem substitui o Bem-Estar Digital: apenas adiciona uma pausa antes de abrir.';
 
   @override
   String get introStep1Title => 'Escolha os apps que mais te prendem';
@@ -207,6 +207,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get introChooseApps => 'Escolher apps';
 
   @override
+  String get introGetStarted => 'Começar';
+
+  @override
   String get introSkip => 'Agora não';
 
   @override
@@ -228,6 +231,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get permissionsRecommended => 'Opcionais';
 
   @override
+  String permissionsStepProgress(int current, int total) {
+    return 'Passo $current de $total';
+  }
+
+  @override
+  String get permissionsRequiredBadge => 'Obrigatório';
+
+  @override
+  String get permissionsOptionalBadge => 'Opcional';
+
+  @override
+  String get permissionsSkip => 'Pular';
+
+  @override
+  String get permissionsEnableAction => 'Abrir configurações';
+
+  @override
+  String get permissionsGrantAction => 'Permitir';
+
+  @override
   String get permissionsUsageAccessTitle => 'Acesso de uso';
 
   @override
@@ -236,7 +259,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsUsageAccessHint =>
-      'Encontre o Páramo na lista e ative o acesso de uso.';
+      'Na próxima tela, procure o Páramo e ative a chave. Depois volte aqui.';
+
+  @override
+  String get permissionsUsageAccessStillOff =>
+      'Ainda não aparece como ativo. Procure o Páramo na lista e ative a chave.';
 
   @override
   String get permissionsOverlayTitle => 'Sobrepor a outros apps';
@@ -244,6 +271,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get permissionsOverlayDesc =>
       'Permite mostrar a pausa logo antes de o app abrir.';
+
+  @override
+  String get permissionsOverlayHint =>
+      'Na próxima tela você verá todos os seus apps. Procure o Páramo (não suas redes) e ative a chave. Depois volte aqui.';
+
+  @override
+  String get permissionsOverlayStillOff =>
+      'Ainda não aparece como ativo. Role até o Páramo (não o Instagram nem suas redes) e ative a chave.';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -280,6 +315,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appSelectionTitle => 'Escolher apps';
 
   @override
+  String get appSelectionOnboardingTitle => 'Escolha seus apps';
+
+  @override
+  String appSelectionOnboardingCta(int count) {
+    return 'Ativar ($count)';
+  }
+
+  @override
+  String get appSelectionOnboardingEmptyCta => 'Escolha pelo menos 1 app';
+
+  @override
   String get appSelectionSearchHint => 'Buscar apps';
 
   @override
@@ -312,6 +358,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsBreathingDelay => 'Antes de abrir';
 
   @override
+  String get settingsBreathingDelayHint =>
+      'Quantos segundos você espera antes de perguntar se quer abrir o app.';
+
+  @override
   String settingsSecondsValue(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
@@ -323,11 +373,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get settingsTimeLimitOptions => 'Limites de tempo';
+  String get settingsTimeLimitOptions => 'Opções ao entrar';
 
   @override
   String get settingsTimeLimitDesc =>
-      'Escolha até 3 durações para mostrar depois da pausa.';
+      'Depois de cada pausa, vamos perguntar por quanto tempo você quer ficar. Estes são os botões que vão aparecer (até 3).';
 
   @override
   String get settingsMaxOptionsError => 'Você pode escolher no máximo 3 opções';
@@ -362,7 +412,29 @@ class AppLocalizationsPt extends AppLocalizations {
       'Mantenha pelo menos um limite de tempo';
 
   @override
+  String get settingsCustomization => 'Personalização';
+
+  @override
+  String get settingsCustomizationDesc =>
+      'Cor da tela de pausa, prévia e mensagens';
+
+  @override
   String get settingsAdvanced => 'Avançado';
+
+  @override
+  String get settingsAdvancedDesc =>
+      'Comportamento do contador, permissões opcionais e dados';
+
+  @override
+  String get settingsOptionalPermissions => 'Permissões opcionais';
+
+  @override
+  String get settingsDigitalWellbeingTitle =>
+      'Uso junto com o Bem-Estar Digital';
+
+  @override
+  String get settingsDigitalWellbeingDesc =>
+      'O Páramo não bloqueia apps nem substitui o Bem-Estar Digital. Se você já tem um limite do sistema lá, esse bloqueio continua valendo.';
 
   @override
   String get settingsPauseOnLeaveTitle => 'Pausar ao sair do app';

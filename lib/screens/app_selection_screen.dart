@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
@@ -8,11 +10,15 @@ import '../utils/icon_storage.dart';
 class AppSelectionScreen extends StatefulWidget {
   final List<String> selectedApps;
   final Map<String, String> appNames;
+  final bool isOnboarding;
+  final VoidCallback? onOnboardingComplete;
 
   const AppSelectionScreen({
     super.key,
     required this.selectedApps,
     this.appNames = const {},
+    this.isOnboarding = false,
+    this.onOnboardingComplete,
   });
 
   @override
@@ -166,6 +172,29 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       }
 
       if (!mounted) return;
+      if (widget.isOnboarding) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'selected_apps',
+          json.encode(_selectedPackages.toList()),
+        );
+        await prefs.setString('app_names', json.encode(updatedAppNames));
+        if (!prefs.containsKey('delay_seconds')) {
+          await prefs.setInt('delay_seconds', 5);
+        }
+        if (!prefs.containsKey('time_limit_options')) {
+          await prefs.setString('time_limit_options', json.encode([2, 5, 10]));
+        }
+        await prefs.setBool('is_monitoring', true);
+        await prefs.setBool('has_seen_intro', true);
+        await AppMonitorService.syncConfig();
+        await AppMonitorService.startMonitoring();
+
+        if (!mounted) return;
+        widget.onOnboardingComplete?.call();
+        return;
+      }
+
       Navigator.pop(context, {
         'selectedApps': _selectedPackages.toList(),
         'appNames': updatedAppNames,
@@ -184,7 +213,11 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appSelectionTitle),
+        title: Text(
+          widget.isOnboarding
+              ? l10n.appSelectionOnboardingTitle
+              : l10n.appSelectionTitle,
+        ),
         actions: [
           if (_selectedPackages.isNotEmpty)
             TextButton(
@@ -330,10 +363,19 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _isSaving ? null : _saveSelection,
+                  onPressed: _isSaving ||
+                          (widget.isOnboarding && _selectedPackages.isEmpty)
+                      ? null
+                      : _saveSelection,
                   child: Text(
                     _isSaving
                         ? l10n.saving
+                        : widget.isOnboarding
+                        ? (_selectedPackages.isEmpty
+                              ? l10n.appSelectionOnboardingEmptyCta
+                              : l10n.appSelectionOnboardingCta(
+                                  _selectedPackages.length,
+                                ))
                         : l10n.saveCount(_selectedPackages.length),
                   ),
                 ),
