@@ -287,11 +287,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsUsageAccessHint =>
-      'Na próxima tela, ative a chave e volte para o Páramo.';
+      'Na próxima tela, ative a chave e volte para o Páramo (tocando em voltar) para continuar.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Ainda não está ativo. Ative a chave e volte para o Páramo.';
+      'Ainda não está ativo. Ative a chave e volte para o Páramo (tocando em voltar) para continuar.';
 
   @override
   String get permissionsOverlayTitle => 'Mostrar a pausa por cima';
@@ -302,7 +302,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'Você verá todos os seus apps. Toque em Páramo na lista (não suas redes) e na próxima tela ative a chave.';
+      'Você verá todos os seus apps. Toque em Páramo na lista (não suas redes), ative a chave e volte para o Páramo (tocando em voltar) para continuar.';
 
   @override
   String get permissionsOverlayHintBefore =>
@@ -310,20 +310,32 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsOverlayHintAfter =>
-      ' na lista (não suas redes) e na próxima tela ative a chave.';
+      ' na lista (não suas redes), ative a chave e volte para o Páramo (tocando em voltar) para continuar.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Ainda não está ativo. Toque em Páramo na lista (não suas redes) e ative a chave na próxima tela.';
+      'Ainda não está ativo. Toque em Páramo na lista (não suas redes), ative a chave e volte para o Páramo (tocando em voltar).';
 
   @override
   String get permissionsStep1Done => 'Primeiro acesso pronto';
+
+  @override
+  String get permissionsUsageAccessStep1Label => '1. Ative a chave';
+
+  @override
+  String get permissionsUsageAccessStep2Label => '2. Volte para o Páramo';
 
   @override
   String get permissionsOverlayStep1Label => '1. Toque em Páramo na lista';
 
   @override
   String get permissionsOverlayStep2Label => '2. Ative a chave';
+
+  @override
+  String get permissionsOverlayStep3Label => '3. Volte para o Páramo';
+
+  @override
+  String get permissionsGoBackChip => 'Voltar';
 
   @override
   String get permissionsOverlayRequiredError =>

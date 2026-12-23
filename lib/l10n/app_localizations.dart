@@ -565,13 +565,13 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsUsageAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'On the next screen, turn on the switch and come back to Páramo.'**
+  /// **'On the next screen, turn on the switch and go back to Páramo (press Back) to continue.'**
   String get permissionsUsageAccessHint;
 
   /// No description provided for @permissionsUsageAccessStillOff.
   ///
   /// In en, this message translates to:
-  /// **'Not active yet. Turn on the switch and come back to Páramo.'**
+  /// **'Not active yet. Turn on the switch and go back to Páramo (press Back) to continue.'**
   String get permissionsUsageAccessStillOff;
 
   /// No description provided for @permissionsOverlayTitle.
@@ -589,7 +589,7 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsOverlayHint.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll see all your apps. Tap Páramo in the list (not your social apps), then turn on the switch on the next screen.'**
+  /// **'You\'ll see all your apps. Tap Páramo in the list (not your social apps), turn on the switch, and go back to Páramo (press Back) to continue.'**
   String get permissionsOverlayHint;
 
   /// No description provided for @permissionsOverlayHintBefore.
@@ -601,13 +601,13 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsOverlayHintAfter.
   ///
   /// In en, this message translates to:
-  /// **' in the list (not your social apps), then turn on the switch on the next screen.'**
+  /// **' in the list (not your social apps), turn on the switch, and go back to Páramo (press Back) to continue.'**
   String get permissionsOverlayHintAfter;
 
   /// No description provided for @permissionsOverlayStillOff.
   ///
   /// In en, this message translates to:
-  /// **'Not active yet. Tap Páramo in the list (not your social apps) and turn on the switch on the next screen.'**
+  /// **'Not active yet. Tap Páramo in the list (not your social apps), turn on the switch, and go back to Páramo (press Back).'**
   String get permissionsOverlayStillOff;
 
   /// No description provided for @permissionsStep1Done.
@@ -615,6 +615,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'First permission ready'**
   String get permissionsStep1Done;
+
+  /// No description provided for @permissionsUsageAccessStep1Label.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Turn on the switch'**
+  String get permissionsUsageAccessStep1Label;
+
+  /// No description provided for @permissionsUsageAccessStep2Label.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Go back to Páramo'**
+  String get permissionsUsageAccessStep2Label;
 
   /// No description provided for @permissionsOverlayStep1Label.
   ///
@@ -627,6 +639,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'2. Turn on the switch'**
   String get permissionsOverlayStep2Label;
+
+  /// No description provided for @permissionsOverlayStep3Label.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Go back to Páramo'**
+  String get permissionsOverlayStep3Label;
+
+  /// No description provided for @permissionsGoBackChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get permissionsGoBackChip;
 
   /// No description provided for @permissionsOverlayRequiredError.
   ///

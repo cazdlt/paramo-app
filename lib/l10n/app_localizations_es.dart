@@ -287,11 +287,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get permissionsUsageAccessHint =>
-      'En la siguiente pantalla, activa el interruptor y vuelve a Páramo.';
+      'En la siguiente pantalla, activa el interruptor y regresa a Páramo (yendo atrás) para seguir.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Aún no está activo. Activa el interruptor y vuelve a Páramo.';
+      'Aún no está activo. Activa el interruptor y regresa a Páramo (yendo atrás) para seguir.';
 
   @override
   String get permissionsOverlayTitle => 'Mostrar la pausa encima';
@@ -302,27 +302,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'Verás todas tus apps. Toca Páramo en la lista (no tus redes) y en la siguiente pantalla activa el interruptor.';
+      'Verás todas tus apps. Toca Páramo en la lista (no tus redes), activa el interruptor y regresa a Páramo (yendo atrás) para seguir.';
 
   @override
   String get permissionsOverlayHintBefore => 'Verás todas tus apps. Toca ';
 
   @override
   String get permissionsOverlayHintAfter =>
-      ' en la lista (no tus redes) y en la siguiente pantalla activa el interruptor.';
+      ' en la lista (no tus redes), activa el interruptor y regresa a Páramo (yendo atrás) para seguir.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Aún no está activo. Toca Páramo en la lista (no tus redes) y activa el interruptor en la siguiente pantalla.';
+      'Aún no está activo. Toca Páramo en la lista (no tus redes), activa el interruptor y regresa a Páramo (yendo atrás).';
 
   @override
   String get permissionsStep1Done => 'Listo, primer permiso activo';
+
+  @override
+  String get permissionsUsageAccessStep1Label => '1. Activa el interruptor';
+
+  @override
+  String get permissionsUsageAccessStep2Label => '2. Regresa a Páramo';
 
   @override
   String get permissionsOverlayStep1Label => '1. Toca Páramo en la lista';
 
   @override
   String get permissionsOverlayStep2Label => '2. Activa el interruptor';
+
+  @override
+  String get permissionsOverlayStep3Label => '3. Regresa a Páramo';
+
+  @override
+  String get permissionsGoBackChip => 'Atrás';
 
   @override
   String get permissionsOverlayRequiredError =>

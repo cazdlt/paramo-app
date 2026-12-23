@@ -289,11 +289,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsUsageAccessHint =>
-      'On the next screen, turn on the switch and come back to Páramo.';
+      'On the next screen, turn on the switch and go back to Páramo (press Back) to continue.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Not active yet. Turn on the switch and come back to Páramo.';
+      'Not active yet. Turn on the switch and go back to Páramo (press Back) to continue.';
 
   @override
   String get permissionsOverlayTitle => 'Show the pause on top';
@@ -304,27 +304,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'You\'ll see all your apps. Tap Páramo in the list (not your social apps), then turn on the switch on the next screen.';
+      'You\'ll see all your apps. Tap Páramo in the list (not your social apps), turn on the switch, and go back to Páramo (press Back) to continue.';
 
   @override
   String get permissionsOverlayHintBefore => 'You\'ll see all your apps. Tap ';
 
   @override
   String get permissionsOverlayHintAfter =>
-      ' in the list (not your social apps), then turn on the switch on the next screen.';
+      ' in the list (not your social apps), turn on the switch, and go back to Páramo (press Back) to continue.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Not active yet. Tap Páramo in the list (not your social apps) and turn on the switch on the next screen.';
+      'Not active yet. Tap Páramo in the list (not your social apps), turn on the switch, and go back to Páramo (press Back).';
 
   @override
   String get permissionsStep1Done => 'First permission ready';
+
+  @override
+  String get permissionsUsageAccessStep1Label => '1. Turn on the switch';
+
+  @override
+  String get permissionsUsageAccessStep2Label => '2. Go back to Páramo';
 
   @override
   String get permissionsOverlayStep1Label => '1. Tap Páramo in the list';
 
   @override
   String get permissionsOverlayStep2Label => '2. Turn on the switch';
+
+  @override
+  String get permissionsOverlayStep3Label => '3. Go back to Páramo';
+
+  @override
+  String get permissionsGoBackChip => 'Back';
 
   @override
   String get permissionsOverlayRequiredError =>

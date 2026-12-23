@@ -113,9 +113,10 @@ Contexto: en ambos dispositivos el **paso 1** (`Acceso de uso`) cae directo al i
   - Confirmación breve (~750 ms con check) al completar el paso 1 antes de pasar al paso 2.
   - Ancla visual del paso 1 completado (`✓ Notar cuando abres una app`) en la parte superior del paso 2.
   - Guías visuales distintas por paso en `PermissionsScreen`.
-- [x] **Corregir paso 2 (lista → seleccionar → toggle)**:
-  - Copy explícito: primero tocar **Páramo** en la lista y luego activar el interruptor.
-  - Reemplazar `_SwitchVisualHint` único por un mini diagrama de 2 etapas en el paso 2 (lista con filas atenuadas + fila **Páramo** con `>`, seguida de detalle con interruptor encendido).
+- [x] **Corregir paso 2 (lista → seleccionar → toggle) y agregar paso visual de regreso**:
+  - Copy explícito en ambos pasos indicando regresar a Páramo (yendo atrás) para seguir.
+  - Paso 1 (`Acceso de uso`): mini guía de 2 etapas (`1. Activa el interruptor` → `2. Regresa a Páramo` con chip `← Atrás → Páramo`).
+  - Paso 2 (`Mostrar sobre otras apps`): mini guía de 3 etapas (lista con filas atenuadas + fila **Páramo** con `>` → interruptor encendido → chip `← Atrás → Páramo`).
 - [x] **Simplificar `OnboardingDoneScreen`**:
   - Quitar la vista previa interactiva (`Probar una pausa ahora`) porque resultaba confusa frente a la app ya activa.
   - Instruir directo a salir de Páramo y abrir `{appName}` para probar la primera pausa real, con **`Ir al inicio`** como único CTA principal.

@@ -432,11 +432,21 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                                                   .permissionsOverlayStep1Label,
                                               step2Label: l10n
                                                   .permissionsOverlayStep2Label,
+                                              step3Label: l10n
+                                                  .permissionsOverlayStep3Label,
+                                              backChipLabel:
+                                                  l10n.permissionsGoBackChip,
                                             )
                                           else
-                                            _SwitchVisualHint(
+                                            _UsageAccessTwoStepHint(
                                               palette: p,
                                               appName: l10n.appName,
+                                              step1Label: l10n
+                                                  .permissionsUsageAccessStep1Label,
+                                              step2Label: l10n
+                                                  .permissionsUsageAccessStep2Label,
+                                              backChipLabel:
+                                                  l10n.permissionsGoBackChip,
                                             ),
                                         ],
                                       ),
@@ -546,17 +556,71 @@ class _StepSuccessView extends StatelessWidget {
   }
 }
 
+class _UsageAccessTwoStepHint extends StatelessWidget {
+  final MistPalette palette;
+  final String appName;
+  final String step1Label;
+  final String step2Label;
+  final String backChipLabel;
+
+  const _UsageAccessTwoStepHint({
+    required this.palette,
+    required this.appName,
+    required this.step1Label,
+    required this.step2Label,
+    required this.backChipLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          step1Label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _SwitchVisualHint(palette: palette, appName: appName),
+        const SizedBox(height: 12),
+        Text(
+          step2Label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _ReturnToAppHint(
+          palette: palette,
+          appName: appName,
+          backChipLabel: backChipLabel,
+        ),
+      ],
+    );
+  }
+}
+
 class _OverlayTwoStepHint extends StatelessWidget {
   final MistPalette palette;
   final String appName;
   final String step1Label;
   final String step2Label;
+  final String step3Label;
+  final String backChipLabel;
 
   const _OverlayTwoStepHint({
     required this.palette,
     required this.appName,
     required this.step1Label,
     required this.step2Label,
+    required this.step3Label,
+    required this.backChipLabel,
   });
 
   @override
@@ -643,7 +707,107 @@ class _OverlayTwoStepHint extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         _SwitchVisualHint(palette: palette, appName: appName),
+        const SizedBox(height: 12),
+        Text(
+          step3Label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _ReturnToAppHint(
+          palette: palette,
+          appName: appName,
+          backChipLabel: backChipLabel,
+        ),
       ],
+    );
+  }
+}
+
+class _ReturnToAppHint extends StatelessWidget {
+  final MistPalette palette;
+  final String appName;
+  final String backChipLabel;
+
+  const _ReturnToAppHint({
+    required this.palette,
+    required this.appName,
+    required this.backChipLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.canvas,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.divider),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.arrow_back_rounded,
+                  size: 14,
+                  color: palette.accent,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  backChipLabel,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Icon(
+            Icons.arrow_forward_rounded,
+            size: 14,
+            color: palette.inkTertiary,
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: palette.accent,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(
+              Icons.spa_outlined,
+              size: 14,
+              color: palette.onAccent,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              appName,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
