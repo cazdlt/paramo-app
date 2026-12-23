@@ -202,6 +202,8 @@ Política de privacidade: https://paramo.kolibrika.com/privacy/pt
 
 ### `FOREGROUND_SERVICE_SPECIAL_USE`
 
+- **Demo video (YouTube Unlisted):** https://youtube.com/shorts/lFvtRo4b4UA
+
 ```text
 Maintains lightweight, user-initiated foreground-app monitoring using UsageStatsManager (250 ms idle, 1000 ms during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
 ```

@@ -72,7 +72,7 @@ La app ya **no** usa `AccessibilityService` (fue reemplazado por polling adaptat
 - Ya **no** se solicita `QUERY_ALL_PACKAGES` en `AndroidManifest.xml`; se reemplazó por un bloque `<queries>` limitado a apps lanzables (`ACTION_MAIN` + `CATEGORY_LAUNCHER`), por lo que no se requiere declaración especial en Play Console.
 
 ### B. `FOREGROUND_SERVICE_SPECIAL_USE` *(completada)*
-- Se envió la declaración en **App content** con video demostrativo en YouTube (**Unlisted**) mostrando el inicio del monitoreo, la notificación persistente, la pantalla de respiración y el temporizador activo.
+- Se envió la declaración en **App content** con video demostrativo en YouTube (**Unlisted**): https://youtube.com/shorts/lFvtRo4b4UA (mostrando el inicio del monitoreo, la notificación persistente, la pantalla de respiración y el temporizador activo).
 - **Justificación enviada:**
   > Maintains lightweight, user-initiated foreground-app monitoring using `UsageStatsManager` (`250 ms` idle, `1000 ms` during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
 
