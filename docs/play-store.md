@@ -1,48 +1,120 @@
-# Google Play Store Listing — Páramo
+# Google Play Store — Páramo
 
-## Metadata general
+Single source of truth for release packaging, Play Console status, declarations, assets, and store listing copy.
 
-- **Package name:** `com.kolibrika.paramo`
+## Current Status
+
+- **Package:** `com.kolibrika.paramo`
+- **Current version (`pubspec.yaml`):** `1.0.0+1`
+- **Android SDKs:** `minSdk 24` / `targetSdk 36` / `compileSdk 37`
+- **Release `INTERNET` permission:** None (only present in Flutter's `debug`/`profile` manifests)
+- **Play Console track:** **Closed testing** — submitted on 22 Dec 2026 (*In review*)
+
+## Metadata
+
 - **Default language:** `English (United States) – en-US`
-- **Type:** App
-- **Pricing:** Free
-- **Category:** Productivity *(alternativa: Health & Fitness)*
-- **Tags:** `Productivity`, `Tools`, `Lifestyle` *(o `Self-improvement` si aparece disponible)*
-- **Email (público):** `zdlt.kolibrika@gmail.com`
-- **Phone (opcional):** *(dejar vacío)*
+- **Type / Pricing:** App / Free
+- **Category:** Productivity *(alternative: Health & Fitness)*
+- **Tags:** `Productivity`, `Tools`, `Lifestyle`
+- **Public email:** `zdlt.kolibrika@gmail.com`
 - **Website:** `https://paramo.kolibrika.com`
 - **Privacy Policy URLs:**
   - ES: `https://paramo.kolibrika.com/privacy`
   - EN: `https://paramo.kolibrika.com/privacy/en`
   - PT-BR: `https://paramo.kolibrika.com/privacy/pt`
 
-## Activos gráficos
+## Release Build & Signing
 
-- **App icon (512 × 512 PNG):** `store_assets/icon_512.png`
-- **Feature graphic (1024 × 500 PNG RGB):**
-  - EN: `store_assets/feature_graphic_en.png`
-  - ES: `store_assets/feature_graphic_es.png`
-- **Phone screenshots (1080 × 2160 PNG):** `store_assets/screenshots/play_store/`
-  - Orden sugerido: `02_intro.png`, `04_home.png`, `05_breathing_delay.png`, `05b_breathing_done.png`, `03_app_selection.png`, `07_stats.png`, `06_settings.png`, `01_permissions.png`
+Release builds require `android/key.properties` (gitignored) and `android/app/release.keystore` (gitignored). AGP fails explicitly if `key.properties` is missing. R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) is enabled.
+
+```bash
+# Build signed .aab + .apk and update store_assets/app-release.aab symlink
+./scripts/build_release.sh
+
+# Build only the .aab
+./scripts/build_release.sh --aab-only
+
+# Verify release signature
+jarsigner -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab | head -n 20
+```
+
+> If Flutter prints `Release app bundle failed to strip debug symbols from native libraries` at the end while `build/app/outputs/bundle/release/app-release.aab` exists, the `.aab` is still valid for Play Console (known Flutter CLI / AGP 9 warning).
+
+## Graphic Assets
+
+- **App icon (`512 × 512` PNG, full square):** `store_assets/icon_512.png`
+  - Master art: `store_assets/logo_master.png` (`1024 × 1024`)
+  - Repo preview: `logo.png` (`512 × 512` circular)
+  - Regenerate all Android mipmaps + adaptive drawables + store icon:
+    ```bash
+    ./scripts/svg_to_android_icons.sh
+    ./scripts/svg_to_android_icons.sh --store-only
+    ```
+- **Feature graphic (`1024 × 500` PNG RGB, no transparency):**
+  - `store_assets/feature_graphic_en.png`
+  - `store_assets/feature_graphic_es.png`
+  - Regenerate:
+    ```bash
+    uv run --offline --with pillow python scripts/generate_feature_graphic.py
+    ```
+- **Phone screenshots (`1080 × 2160` PNG):** `store_assets/screenshots/play_store/`
+  - Suggested order: `02_intro.png`, `04_home.png`, `05_breathing_delay.png`, `05b_breathing_done.png`, `03_app_selection.png`, `07_stats.png`, `06_settings.png`, `01_permissions.png`
+
+## Play Console Declarations
+
+- **App access:** All functionality is available without special access (no login).
+- **Ads:** No.
+- **Health features:** No health features.
+- **Target audience:** 13+ / 18+ (not directed to children).
+- **Content rating (IARC):** Productivity / digital wellbeing, no sensitive content or purchases.
+- **Data Safety:** Does not collect or share user data (100% on-device; no `INTERNET` permission in release).
+- **`QUERY_ALL_PACKAGES`:** Not used (replaced with `<queries>` for `ACTION_MAIN` + `CATEGORY_LAUNCHER`). No declaration required.
+- **`SCHEDULE_EXACT_ALARM`:** Optional special access granted by the user; falls back to `setAndAllowWhileIdle`. No Play Console form required (unlike `USE_EXACT_ALARM`).
+
+### `FOREGROUND_SERVICE_SPECIAL_USE` *(submitted)*
+
+- **Demo video (YouTube Unlisted):** https://youtube.com/shorts/lFvtRo4b4UA
+
+```text
+Maintains lightweight, user-initiated foreground-app monitoring using UsageStatsManager (250 ms idle, 1000 ms during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
+```
+
+### `PACKAGE_USAGE_STATS` *(if requested during review)*
+
+```text
+Detects foreground app switches locally for user-selected apps only.
+```
+
+### `SYSTEM_ALERT_WINDOW` *(if requested during review)*
+
+```text
+Displays the mindful pause/expiration overlays and the brief non-interactive floating pill reminder when switching apps during an active session.
+```
+
+## Remaining Rollout Steps
+
+1. Wait for Closed testing build `1.0.0+1` to move out of *In review*.
+2. Open **Closed testing → Manage track → Testers**, copy the **Join on Android / Join on the web** opt-in link, and share it directly (Google does not email testers automatically).
+3. Collect at least **12 opted-in testers** continuously for **14 days** (encourage them to install, open, and send feedback).
+4. After 14 days, apply for **Production** access, bump `+buildNumber` in `pubspec.yaml` if shipping updates, upload the new `.aab`, select countries, and submit for final review.
 
 ---
 
-## English (`en-US` — default)
+## Store Listing Copy
 
-### Title (27 / 30)
+### English (`en-US` — default)
 
+**Title (27 / 30)**
 ```text
 Páramo: Mindful Screen Time
 ```
 
-### Short description (79 / 80)
-
+**Short description (79 / 80)**
 ```text
 Take a breath before opening apps and set session limits. 100% offline, no ads.
 ```
 
-### Full description (máx. 4000)
-
+**Full description**
 ```text
 Páramo helps you interrupt automatic app opening with a calm pause and simple session limits.
 
@@ -80,24 +152,19 @@ Questions or feedback: zdlt.kolibrika@gmail.com
 Privacy policy: https://paramo.kolibrika.com/privacy/en
 ```
 
----
+### Español (`es-419` / `es-ES`)
 
-## Español (`es-419` / `es-ES`)
-
-### Title (26 / 30)
-
+**Title (26 / 30)**
 ```text
 Páramo: Tiempo de pantalla
 ```
 
-### Short description (79 / 80)
-
+**Short description (79 / 80)**
 ```text
 Respira antes de abrir tus apps y reduce tu tiempo de pantalla. Local y gratis.
 ```
 
-### Full description (máx. 4000)
-
+**Full description**
 ```text
 Páramo te ayuda a interrumpir el hábito de abrir apps en automático con una pausa breve y límites de sesión simples.
 
@@ -135,24 +202,19 @@ Dudas o comentarios: zdlt.kolibrika@gmail.com
 Política de privacidad: https://paramo.kolibrika.com/privacy
 ```
 
----
+### Português (`pt-BR`)
 
-## Português (`pt-BR`)
-
-### Title (21 / 30)
-
+**Title (21 / 30)**
 ```text
 Páramo: Tempo de tela
 ```
 
-### Short description (79 / 80)
-
+**Short description (79 / 80)**
 ```text
 Respire antes de abrir seus apps e defina limites. 100% offline e sem anúncios.
 ```
 
-### Full description (máx. 4000)
-
+**Full description**
 ```text
 O Páramo ajuda você a interromper a abertura automática de apps com uma pausa tranquila e limites de sessão simples.
 
@@ -188,40 +250,4 @@ PERMISSÕES USADAS
 O Páramo é desenvolvido pela ZDLT Labs.
 Dúvidas ou feedback: zdlt.kolibrika@gmail.com
 Política de privacidade: https://paramo.kolibrika.com/privacy/pt
-```
-
----
-
-## Declaraciones de Play Console
-
-- **App access:** All functionality is available without special access (no login).
-- **Ads:** No.
-- **Health features:** My app does not have any health features.
-- **Target audience:** 13+ / 18+ (not directed to children).
-- **Data Safety:** Does not collect or share user data.
-
-### `FOREGROUND_SERVICE_SPECIAL_USE`
-
-- **Demo video (YouTube Unlisted):** https://youtube.com/shorts/lFvtRo4b4UA
-
-```text
-Maintains lightweight, user-initiated foreground-app monitoring using UsageStatsManager (250 ms idle, 1000 ms during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
-```
-
-### `SCHEDULE_EXACT_ALARM`
-
-```text
-Triggers the time-expired reminder screen at the exact moment the user-selected session limit ends. Falls back gracefully to setAndAllowWhileIdle if exact alarm access is not granted.
-```
-
-### `PACKAGE_USAGE_STATS` (si lo solicitan)
-
-```text
-Detects foreground app switches locally for user-selected apps only.
-```
-
-### `SYSTEM_ALERT_WINDOW` (si lo solicitan)
-
-```text
-Displays the mindful pause/expiration overlays and the brief non-interactive floating pill reminder when switching apps during an active session.
 ```

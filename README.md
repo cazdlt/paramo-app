@@ -1,103 +1,72 @@
-# Páramo - Mindful Screen Time
+# Páramo — Mindful Screen Time
 
-A Flutter + native Kotlin Android app that helps you be more intentional with your app usage by showing a mindful delay screen when you open selected apps, followed by configurable time limits. Optimized for Android 15 and low overhead on mid-range devices.
+A Flutter + native Kotlin Android app that interrupts automatic app opening with a calm breathing pause and simple session time limits. 100% offline, open source, and free.
+
+> **Status:** `v1.0.0` (`com.kolibrika.paramo`) is currently in **Google Play Closed testing**.
+> Website: [paramo.kolibrika.com](https://paramo.kolibrika.com) · Privacy Policy: [ES](https://paramo.kolibrika.com/privacy) · [EN](https://paramo.kolibrika.com/privacy/en) · [PT-BR](https://paramo.kolibrika.com/privacy/pt)
 
 ## Features
 
-- **Guided Onboarding**: Breathing intro, transition bridge, 2 required permissions (`Usage Access` and `Display Over Other Apps`), app selection with popular picks, and a closing screen with an interactive 5-second pause preview.
+- **Guided Onboarding**: Breathing intro, transition bridge, 2 required permissions (`Usage Access` and `Display Over Other Apps`) with visual step-by-step guides, app selection with popular picks, and a clean closing screen.
 - **Optional Permissions Banner**: `Notifications` and `Exact Alarms` stay out of onboarding and appear as dismissible suggestions in Home and Settings → Advanced.
-- **Fast App Selection**: Lists launchable apps cleanly and loads resized icons lazily on demand.
-- **Mindful Delay**: Customizable countdown with a mindful message before opening monitored apps.
-- **Time Limits**: Select time limits (2, 5, 10, 15, 20, or 30 minutes) for monitored apps.
-- **Native Countdown Notification**: Persistent low-priority notification uses Android's native chronometer countdown without background polling or per-second notification updates.
-- **Quick Extensions**: Add +1 minute to your time limit directly from the notification.
-- **Customizable UI**: System, Light, and Dark themes; curated mineral pause backgrounds with live preview; and personalized messages for delay and expiration screens.
-- **Smart Session Management**: Pauses your timer when switching to unmonitored apps or turning off the screen, and ends sessions when switching to another monitored app.
-- **Process-Isolated Native Monitoring**: Monitoring runs in a lightweight native `:monitor` process so Android can reclaim the Flutter UI memory when closed.
+- **Mindful Breathing Pause**: Customizable `1–30 s` countdown with an animated halo and custom message before opening selected apps.
+- **Session Time Limits**: Choose up to 3 quick options from `2, 5, 10, 15, 20, or 30` minutes.
+- **Native Countdown Notification**: Uses Android's native chronometer countdown with quick `+1 min` extension and zero per-second polling.
+- **Discreet Switch Reminder**: Brief, non-interactive floating pill reminder when switching apps during an active session.
+- **Local Stats**: On-device SQLite database (`mindful_stats.db`) tracking pauses, avoided opens, and sessions, clearable anytime from Settings.
+- **Customizable & Multilingual**: System / Light / Dark themes, mineral pause backgrounds, bundled `Plus Jakarta Sans` typography, and English, Spanish, and Portuguese (Brazil) localization.
+- **Privacy by Design**: No `INTERNET` permission in release, no `AccessibilityService`, no `QUERY_ALL_PACKAGES`, no accounts, no ads, no analytics, and `android:allowBackup="false"`.
+- **Process-Isolated Monitoring**: Lightweight native `:monitor` process allows Android to reclaim Flutter UI memory when closed.
 
-## How It Works
+## Permissions
 
-1. **Grant Required Permissions**: Enable Usage Access and Display Over Other Apps via the guided 2-step flow (Notifications and Exact Alarms are optional and can be enabled later from Home or Settings).
-2. **Select Apps**: Choose which launchable apps you want to add mindful limits to, starting from suggested popular apps or the full list.
-3. **Preview & Start**: Try the interactive 5-second pause preview or go straight to Home with monitoring enabled by default.
-4. **Configure Settings**: Edit selected apps, delay duration, time limit options, and custom messages from Settings.
-5. **Mindful Pause**: When you open a selected app, adaptive `UsageStatsManager` polling detects the foreground switch and shows your delay screen.
-6. **Choose Time Limit**: After the pause, select how long you want to use the app.
-7. **Track Time**: A native chronometer notification tracks remaining time and `AlarmManager` triggers `TimeExpiredActivity` precisely when time runs out.
+- **Usage Access** *(required)*: Detects foreground app switches locally via `UsageStatsManager.queryEvents()`.
+- **Display Over Other Apps** *(required)*: Shows the breathing pause, time-expired overlays, and floating session reminder pill.
+- **Notifications** *(optional)*: Displays the ongoing session countdown notification.
+- **Exact Alarms** *(optional)*: Triggers session expiration accurately via `AlarmManager` (falls back to `setAndAllowWhileIdle`).
+- **Run at Startup**: Resumes monitoring after reboot when enabled.
 
-## Permissions Required
-
-- **Usage Access**: To detect foreground app switches via `UsageStatsManager.queryEvents()` locally without reading screen content.
-- **Display Over Other Apps**: To show the delay/time-expired screens and floating session reminder pill over other applications.
-- **Notifications**: To run the background monitoring service and display the active timer notification.
-- **Exact Alarms**: To trigger time-limit expiration accurately via `AlarmManager`.
-- **Run at Startup**: To resume monitoring automatically after a device reboot.
-
-## Installation
+## Getting Started
 
 ### Prerequisites
 
-- Flutter SDK (3.50.1+ / Dart 3.14.0+)
+- Flutter SDK `3.50.1+` / Dart `3.14.0+`
 - JDK 17
-- Android SDK (API level 24+ runtime, `compileSdk`/`targetSdk` 36)
+- Android SDK (`minSdk 24`, `targetSdk 36`, `compileSdk 37`)
 - Android device or emulator
 
-### Setup
+### Run Locally
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd extra_mind_time
-```
-
-2. Install dependencies:
 ```bash
 flutter pub get
-```
-
-3. Run the app:
-```bash
-flutter run
-```
-
-Or use the provided scripts:
-```bash
+flutter gen-l10n
 ./scripts/run_app.sh
 ```
 
-### Installing on a Physical Phone
+### Build & Install on a Physical Phone
 
-Connect your Android phone with USB debugging enabled and run:
+Release builds require `android/key.properties` (see [docs/play-store.md](docs/play-store.md#release-build--signing)).
+
 ```bash
-./scripts/install_on_phone.sh
+./scripts/install_on_phone.sh                # Build & install release APK
+./scripts/install_on_phone.sh --install-only # Install existing APK
+./scripts/install_on_phone.sh -s <device_id> # Target a specific device
+./scripts/check_phone_perf.sh                # Check :monitor RAM, CPU, and Usage Access
 ```
 
-Useful flags:
-- `./scripts/install_on_phone.sh --install-only` installs the already-built `app-release.apk` without rebuilding.
-- `./scripts/install_on_phone.sh -s <device_id>` targets a specific `adb` serial when multiple devices are connected.
+## Architecture Overview
 
-After starting monitoring, you can verify process isolation, `:monitor` memory footprint, CPU usage, and Usage Access state with:
-```bash
-./scripts/check_phone_perf.sh
-```
+- **Main process (Flutter UI)**: `lib/` manages onboarding, settings, app selection, and local stats, syncing changes atomically to `filesDir/monitor_config.json`.
+- **Native `:monitor` process (Kotlin)**: `AppMonitorService` (`specialUse` foreground service) uses adaptive `UsageStatsManager` polling (`250 ms` idle, `500 ms` locked, `1000 ms` active session, paused on screen off), `AlarmManager` expiration (`TimeExpirationReceiver`), `StatsDatabase` (`mindful_stats.db`), `SessionSwitchPill`, and native overlay screens (`DelayActivity`, `TimeExpiredActivity`).
+- **Release Optimization**: Built with R8 minification and resource shrinking.
 
-## Technical Details
+## Documentation
 
-### Architecture
-
-- **Flutter (UI, main process)**: Uses `package:material_ui/material_ui.dart` for permissions, settings, and app selection, syncing configuration atomically to `monitor_config.json`.
-- **Kotlin (`:monitor` process)**:
-  - `AppMonitorService`: Foreground service (`specialUse`) with adaptive `UsageStatsManager` polling (`400 ms` idle, `1000 ms` during an active session, paused on screen off), session state, native chronometer notifications, and `AlarmManager` scheduling.
-  - `SessionSwitchPill`: Non-interactive floating pill reminder when switching apps during an active session.
-  - `StatsDatabase`: Local SQLite database (`mindful_stats.db`) for pauses, avoided opens, and session usage history.
-  - `TimeExpirationReceiver`: `BroadcastReceiver` triggered by `AlarmManager` when a session expires.
-  - `DelayActivity` / `TimeExpiredActivity` / `PauseScreenStyle`: Lightweight native full-screen overlay UIs with a `Canvas` breathing halo, luminance-aware contrast, and bundled `Plus Jakarta Sans` typography, receiving configuration via Intent extras.
-- **Release Optimization**: Release APKs are built with R8 code minification and resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`).
+- [docs/architecture.md](docs/architecture.md) — Process isolation, `MonitorConfig.kt`, MethodChannel, onboarding UX, theming, i18n, and website setup.
+- [docs/play-store.md](docs/play-store.md) — Play Console status, release signing, graphic assets, declarations, and EN/ES/PT listing copy.
+- [docs/backlog.md](docs/backlog.md) — Post-`v1.0.0` roadmap and tester feedback priorities.
+- [AGENTS.md](AGENTS.md) — Concise guide for coding agents.
 
 ## License
 
-This project is open source and available under the MIT License.
-
----
-
-**Note**: This app is designed for Android and requires minimum API level 24 (Android 7.0).
+This project is open source under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
