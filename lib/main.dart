@@ -112,49 +112,47 @@ class _InitialScreenState extends State<InitialScreen> {
       );
     }
 
+    final Widget screen;
     if (_hasSeenIntro && !_hasPermissions) {
-      return PermissionsScreen(
+      screen = PermissionsScreen(
+        key: const ValueKey('permissions_repair'),
         onPermissionsGranted: () {
           setState(() {
             _hasPermissions = true;
           });
         },
       );
-    }
-
-    if (!_hasSeenIntro) {
+    } else if (!_hasSeenIntro) {
       if (!_introPassed && !_hasPermissions) {
-        return IntroScreen(
+        screen = IntroScreen(
+          key: const ValueKey('onboarding_intro'),
           onContinue: () {
             setState(() {
               _introPassed = true;
             });
           },
         );
-      }
-
-      if (!_bridgePassed && !_hasPermissions) {
-        return PermissionsBridgeScreen(
+      } else if (!_bridgePassed && !_hasPermissions) {
+        screen = PermissionsBridgeScreen(
+          key: const ValueKey('onboarding_bridge'),
           onContinue: () {
             setState(() {
               _bridgePassed = true;
             });
           },
         );
-      }
-
-      if (!_hasPermissions) {
-        return PermissionsScreen(
+      } else if (!_hasPermissions) {
+        screen = PermissionsScreen(
+          key: const ValueKey('onboarding_permissions'),
           onPermissionsGranted: () {
             setState(() {
               _hasPermissions = true;
             });
           },
         );
-      }
-
-      if (!_onboardingAppsSaved) {
-        return AppSelectionScreen(
+      } else if (!_onboardingAppsSaved) {
+        screen = AppSelectionScreen(
+          key: const ValueKey('onboarding_apps'),
           selectedApps: const [],
           isOnboarding: true,
           onOnboardingComplete: (firstAppName) {
@@ -164,18 +162,36 @@ class _InitialScreenState extends State<InitialScreen> {
             });
           },
         );
+      } else {
+        screen = OnboardingDoneScreen(
+          key: const ValueKey('onboarding_done'),
+          firstAppName: _firstAppName,
+          onDone: () {
+            setState(() {
+              _hasSeenIntro = true;
+            });
+          },
+        );
       }
-
-      return OnboardingDoneScreen(
-        firstAppName: _firstAppName,
-        onDone: () {
-          setState(() {
-            _hasSeenIntro = true;
-          });
-        },
-      );
+    } else {
+      screen = const HomeScreen(key: ValueKey('home'));
     }
 
-    return const HomeScreen();
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        final offset = Tween<Offset>(
+          begin: const Offset(0.04, 0),
+          end: Offset.zero,
+        ).animate(animation);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(position: offset, child: child),
+        );
+      },
+      child: screen,
+    );
   }
 }

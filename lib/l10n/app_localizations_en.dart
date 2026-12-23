@@ -304,18 +304,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'You\'ll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.';
+      'You\'ll see all your apps. Tap Páramo in the list (not your social apps), then turn on the switch on the next screen.';
 
   @override
-  String get permissionsOverlayHintBefore => 'You\'ll see all your apps. Find ';
+  String get permissionsOverlayHintBefore => 'You\'ll see all your apps. Tap ';
 
   @override
   String get permissionsOverlayHintAfter =>
-      ' (not your social apps), turn on the switch, and come back.';
+      ' in the list (not your social apps), then turn on the switch on the next screen.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.';
+      'Not active yet. Tap Páramo in the list (not your social apps) and turn on the switch on the next screen.';
+
+  @override
+  String get permissionsStep1Done => 'First permission ready';
+
+  @override
+  String get permissionsOverlayStep1Label => '1. Tap Páramo in the list';
+
+  @override
+  String get permissionsOverlayStep2Label => '2. Turn on the switch';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -391,35 +400,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String doneSubtitleWithApp(String appName) {
-    return 'You can leave Páramo now. Next time you open $appName, you\'ll see a 5-second pause.';
+    return 'Leave Páramo and open $appName to try your first 5-second pause.';
   }
 
   @override
   String get doneSubtitleGeneric =>
-      'You can leave Páramo now. Next time you open one of your chosen apps, you\'ll see a 5-second pause.';
-
-  @override
-  String get doneTryPause => 'Try a pause now';
+      'Leave Páramo and open one of your chosen apps to try your first 5-second pause.';
 
   @override
   String get doneGoHome => 'Go to home';
-
-  @override
-  String get donePreviewStayMindful => 'Don\'t open';
-
-  @override
-  String get donePreviewHowLong => 'How long do you want to stay?';
-
-  @override
-  String get donePreviewResultMindful => 'That\'s how autopilot breaks.';
-
-  @override
-  String donePreviewResultMinutes(int minutes) {
-    return 'You\'d have $minutes min with a gentle reminder at the end.';
-  }
-
-  @override
-  String get donePreviewClose => 'Got it';
 
   @override
   String get settingsSelectedApps => 'Selected apps';

@@ -589,26 +589,44 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsOverlayHint.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.'**
+  /// **'You\'ll see all your apps. Tap Páramo in the list (not your social apps), then turn on the switch on the next screen.'**
   String get permissionsOverlayHint;
 
   /// No description provided for @permissionsOverlayHintBefore.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll see all your apps. Find '**
+  /// **'You\'ll see all your apps. Tap '**
   String get permissionsOverlayHintBefore;
 
   /// No description provided for @permissionsOverlayHintAfter.
   ///
   /// In en, this message translates to:
-  /// **' (not your social apps), turn on the switch, and come back.'**
+  /// **' in the list (not your social apps), then turn on the switch on the next screen.'**
   String get permissionsOverlayHintAfter;
 
   /// No description provided for @permissionsOverlayStillOff.
   ///
   /// In en, this message translates to:
-  /// **'Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.'**
+  /// **'Not active yet. Tap Páramo in the list (not your social apps) and turn on the switch on the next screen.'**
   String get permissionsOverlayStillOff;
+
+  /// No description provided for @permissionsStep1Done.
+  ///
+  /// In en, this message translates to:
+  /// **'First permission ready'**
+  String get permissionsStep1Done;
+
+  /// No description provided for @permissionsOverlayStep1Label.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Tap Páramo in the list'**
+  String get permissionsOverlayStep1Label;
+
+  /// No description provided for @permissionsOverlayStep2Label.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Turn on the switch'**
+  String get permissionsOverlayStep2Label;
 
   /// No description provided for @permissionsOverlayRequiredError.
   ///
@@ -733,56 +751,20 @@ abstract class AppLocalizations {
   /// No description provided for @doneSubtitleWithApp.
   ///
   /// In en, this message translates to:
-  /// **'You can leave Páramo now. Next time you open {appName}, you\'ll see a 5-second pause.'**
+  /// **'Leave Páramo and open {appName} to try your first 5-second pause.'**
   String doneSubtitleWithApp(String appName);
 
   /// No description provided for @doneSubtitleGeneric.
   ///
   /// In en, this message translates to:
-  /// **'You can leave Páramo now. Next time you open one of your chosen apps, you\'ll see a 5-second pause.'**
+  /// **'Leave Páramo and open one of your chosen apps to try your first 5-second pause.'**
   String get doneSubtitleGeneric;
-
-  /// No description provided for @doneTryPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Try a pause now'**
-  String get doneTryPause;
 
   /// No description provided for @doneGoHome.
   ///
   /// In en, this message translates to:
   /// **'Go to home'**
   String get doneGoHome;
-
-  /// No description provided for @donePreviewStayMindful.
-  ///
-  /// In en, this message translates to:
-  /// **'Don\'t open'**
-  String get donePreviewStayMindful;
-
-  /// No description provided for @donePreviewHowLong.
-  ///
-  /// In en, this message translates to:
-  /// **'How long do you want to stay?'**
-  String get donePreviewHowLong;
-
-  /// No description provided for @donePreviewResultMindful.
-  ///
-  /// In en, this message translates to:
-  /// **'That\'s how autopilot breaks.'**
-  String get donePreviewResultMindful;
-
-  /// No description provided for @donePreviewResultMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'d have {minutes} min with a gentle reminder at the end.'**
-  String donePreviewResultMinutes(int minutes);
-
-  /// No description provided for @donePreviewClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get donePreviewClose;
 
   /// No description provided for @settingsSelectedApps.
   ///

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../l10n/app_localizations.dart';
@@ -25,6 +26,8 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   int _currentIndex = 0;
   _PermissionStep? _waitingForStep;
   bool _showStillOffHint = false;
+  bool _showingStep1Success = false;
+  Timer? _advanceTimer;
 
   @override
   void initState() {
@@ -35,6 +38,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
 
   @override
   void dispose() {
+    _advanceTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -91,6 +95,16 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     if (_isGranted(current)) {
       _waitingForStep = null;
       _showStillOffHint = false;
+      if (current == _PermissionStep.usageAccess && _hasPendingAfterCurrent()) {
+        setState(() => _showingStep1Success = true);
+        _advanceTimer?.cancel();
+        _advanceTimer = Timer(const Duration(milliseconds: 750), () {
+          if (!mounted) return;
+          _showingStep1Success = false;
+          _advanceToNextUngranted();
+        });
+        return;
+      }
       _advanceToNextUngranted();
       return;
     }
@@ -101,6 +115,13 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         _showStillOffHint = true;
       });
     }
+  }
+
+  bool _hasPendingAfterCurrent() {
+    for (var i = _currentIndex + 1; i < _steps.length; i++) {
+      if (!_isGranted(_steps[i])) return true;
+    }
+    return false;
   }
 
   void _advanceToNextUngranted() {
@@ -192,6 +213,10 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     final total = _steps.length;
     final currentNumber = _currentIndex + 1;
     final progress = currentNumber / total;
+    final showStep1Anchor =
+        step == _PermissionStep.overlay &&
+        _steps.contains(_PermissionStep.usageAccess) &&
+        _usageAccessGranted;
 
     final String title;
     final String description;
@@ -238,128 +263,235 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       const SizedBox(height: 12),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 4,
-                          backgroundColor: p.divider,
-                          color: p.accent,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: progress),
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, value, _) {
+                            return LinearProgressIndicator(
+                              value: value,
+                              minHeight: 4,
+                              backgroundColor: p.divider,
+                              color: p.accent,
+                            );
+                          },
                         ),
                       ),
-                      const SizedBox(height: 44),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: p.surfaceMuted,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, size: 26, color: p.accent),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          height: 1.5,
-                          color: p.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: p.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: p.divider),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (step == _PermissionStep.overlay)
-                              Text.rich(
-                                TextSpan(
-                                  style: TextStyle(
-                                    fontSize: 14.5,
-                                    height: 1.5,
-                                    color: p.ink,
-                                  ),
+                      const SizedBox(height: 28),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) {
+                            final offset = Tween<Offset>(
+                              begin: const Offset(0.04, 0),
+                              end: Offset.zero,
+                            ).animate(animation);
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: offset,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: _showingStep1Success
+                              ? _StepSuccessView(
+                                  key: const ValueKey('step1_success'),
+                                  palette: p,
+                                  message: l10n.permissionsStep1Done,
+                                )
+                              : Column(
+                                  key: ValueKey('step_${step.name}'),
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    TextSpan(
-                                      text: l10n.permissionsOverlayHintBefore,
-                                    ),
-                                    TextSpan(
-                                      text: l10n.appName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
+                                    if (showStep1Anchor) ...[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 9,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: p.surfaceMuted,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.check_circle_rounded,
+                                              size: 16,
+                                              color: p.accent,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                l10n.permissionsUsageAccessTitle,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: p.inkSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 22),
+                                    ] else
+                                      const SizedBox(height: 16),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          color: p.surfaceMuted,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          icon,
+                                          size: 26,
+                                          color: p.accent,
+                                        ),
                                       ),
                                     ),
-                                    TextSpan(
-                                      text: l10n.permissionsOverlayHintAfter,
+                                    const SizedBox(height: 22),
+                                    Text(
+                                      title,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.headlineMedium,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      description,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        height: 1.5,
+                                        color: p.inkSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    Container(
+                                      padding: const EdgeInsets.all(18),
+                                      decoration: BoxDecoration(
+                                        color: p.surface,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(color: p.divider),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (step == _PermissionStep.overlay)
+                                            Text.rich(
+                                              TextSpan(
+                                                style: TextStyle(
+                                                  fontSize: 14.5,
+                                                  height: 1.5,
+                                                  color: p.ink,
+                                                ),
+                                                children: [
+                                                  TextSpan(
+                                                    text: l10n
+                                                        .permissionsOverlayHintBefore,
+                                                  ),
+                                                  TextSpan(
+                                                    text: l10n.appName,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  TextSpan(
+                                                    text: l10n
+                                                        .permissionsOverlayHintAfter,
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          else
+                                            Text(
+                                              l10n.permissionsUsageAccessHint,
+                                              style: TextStyle(
+                                                fontSize: 14.5,
+                                                height: 1.5,
+                                                color: p.ink,
+                                              ),
+                                            ),
+                                          const SizedBox(height: 16),
+                                          if (step == _PermissionStep.overlay)
+                                            _OverlayTwoStepHint(
+                                              palette: p,
+                                              appName: l10n.appName,
+                                              step1Label: l10n
+                                                  .permissionsOverlayStep1Label,
+                                              step2Label: l10n
+                                                  .permissionsOverlayStep2Label,
+                                            )
+                                          else
+                                            _SwitchVisualHint(
+                                              palette: p,
+                                              appName: l10n.appName,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (_showStillOffHint) ...[
+                                      const SizedBox(height: 14),
+                                      Container(
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: p.warning.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                          border: Border.all(
+                                            color: p.warning.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Icon(
+                                              Icons.info_outline_rounded,
+                                              size: 18,
+                                              color: p.warning,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                stillOffMessage,
+                                                style: TextStyle(
+                                                  fontSize: 13.5,
+                                                  height: 1.45,
+                                                  color: p.ink,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                    const Spacer(),
+                                    const SizedBox(height: 28),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          _requestCurrentPermission(step),
+                                      child: Text(l10n.permissionsEnableAction),
                                     ),
                                   ],
                                 ),
-                              )
-                            else
-                              Text(
-                                l10n.permissionsUsageAccessHint,
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  height: 1.5,
-                                  color: p.ink,
-                                ),
-                              ),
-                            const SizedBox(height: 16),
-                            _SwitchVisualHint(palette: p, appName: l10n.appName),
-                          ],
                         ),
-                      ),
-                      if (_showStillOffHint) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: p.warning.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: p.warning.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                size: 18,
-                                color: p.warning,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  stillOffMessage,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    height: 1.45,
-                                    color: p.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      const SizedBox(height: 28),
-                      FilledButton(
-                        onPressed: () => _requestCurrentPermission(step),
-                        child: Text(l10n.permissionsEnableAction),
                       ),
                     ],
                   ),
@@ -368,6 +500,189 @@ class _PermissionsScreenState extends State<PermissionsScreen>
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _StepSuccessView extends StatelessWidget {
+  final MistPalette palette;
+  final String message;
+
+  const _StepSuccessView({
+    super.key,
+    required this.palette,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: palette.surfaceMuted,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.check_rounded, size: 30, color: palette.accent),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: palette.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OverlayTwoStepHint extends StatelessWidget {
+  final MistPalette palette;
+  final String appName;
+  final String step1Label;
+  final String step2Label;
+
+  const _OverlayTwoStepHint({
+    required this.palette,
+    required this.appName,
+    required this.step1Label,
+    required this.step2Label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          step1Label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: palette.canvas,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              _PlaceholderAppRow(palette: palette, widthFactor: 0.45),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: palette.accentSoft),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Icon(
+                        Icons.spa_outlined,
+                        size: 14,
+                        color: palette.onAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        appName,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: palette.ink,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: palette.accent,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              _PlaceholderAppRow(palette: palette, widthFactor: 0.35),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          step2Label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: palette.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _SwitchVisualHint(palette: palette, appName: appName),
+      ],
+    );
+  }
+}
+
+class _PlaceholderAppRow extends StatelessWidget {
+  final MistPalette palette;
+  final double widthFactor;
+
+  const _PlaceholderAppRow({required this.palette, required this.widthFactor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: palette.divider,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: widthFactor,
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: palette.divider,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

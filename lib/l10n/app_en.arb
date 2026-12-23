@@ -127,10 +127,13 @@
   "permissionsUsageAccessStillOff": "Not active yet. Turn on the switch and come back to Páramo.",
   "permissionsOverlayTitle": "Show the pause on top",
   "permissionsOverlayDesc": "Lets the pause appear right before your app opens.",
-  "permissionsOverlayHint": "You'll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.",
-  "permissionsOverlayHintBefore": "You'll see all your apps. Find ",
-  "permissionsOverlayHintAfter": " (not your social apps), turn on the switch, and come back.",
-  "permissionsOverlayStillOff": "Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.",
+  "permissionsOverlayHint": "You'll see all your apps. Tap Páramo in the list (not your social apps), then turn on the switch on the next screen.",
+  "permissionsOverlayHintBefore": "You'll see all your apps. Tap ",
+  "permissionsOverlayHintAfter": " in the list (not your social apps), then turn on the switch on the next screen.",
+  "permissionsOverlayStillOff": "Not active yet. Tap Páramo in the list (not your social apps) and turn on the switch on the next screen.",
+  "permissionsStep1Done": "First permission ready",
+  "permissionsOverlayStep1Label": "1. Tap Páramo in the list",
+  "permissionsOverlayStep2Label": "2. Turn on the switch",
   "permissionsOverlayRequiredError": "Needed to show the pause screen over other apps",
   "permissionsNotificationsTitle": "Notifications",
   "permissionsNotificationsDesc": "Shows how much time you have left in the status bar.",
@@ -168,25 +171,14 @@
   },
 
   "doneTitle": "All set.",
-  "doneSubtitleWithApp": "You can leave Páramo now. Next time you open {appName}, you'll see a 5-second pause.",
+  "doneSubtitleWithApp": "Leave Páramo and open {appName} to try your first 5-second pause.",
   "@doneSubtitleWithApp": {
     "placeholders": {
       "appName": { "type": "String" }
     }
   },
-  "doneSubtitleGeneric": "You can leave Páramo now. Next time you open one of your chosen apps, you'll see a 5-second pause.",
-  "doneTryPause": "Try a pause now",
+  "doneSubtitleGeneric": "Leave Páramo and open one of your chosen apps to try your first 5-second pause.",
   "doneGoHome": "Go to home",
-  "donePreviewStayMindful": "Don't open",
-  "donePreviewHowLong": "How long do you want to stay?",
-  "donePreviewResultMindful": "That's how autopilot breaks.",
-  "donePreviewResultMinutes": "You'd have {minutes} min with a gentle reminder at the end.",
-  "@donePreviewResultMinutes": {
-    "placeholders": {
-      "minutes": { "type": "int" }
-    }
-  },
-  "donePreviewClose": "Got it",
 
   "settingsSelectedApps": "Selected apps",
   "settingsSelectedAppsNone": "None",

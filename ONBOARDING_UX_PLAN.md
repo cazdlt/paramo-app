@@ -98,8 +98,25 @@ Documento de trabajo para los cambios de onboarding, permisos, Home y Ajustes tr
 
 ## Checklist de verificación al implementar
 
-- [ ] Flujo limpio: `Portada` → `Puente` → `Permiso 1` → `Permiso 2` → `Elegir apps` → `¡Listo!` (probar pausa + ir al inicio) → `Home` activo.
+- [ ] Flujo limpio: `Portada` → `Puente` → `Permiso 1` → `Permiso 2` → `Elegir apps` → `¡Listo!` → `Home` activo.
 - [ ] Banner de permisos opcionales aparece en `Home` si faltan `Notificaciones` o `Alarmas exactas`, permite activarlos y desaparece al otorgarlos o descartarlo.
 - [ ] `Apps elegidas` editable tanto desde `Home` como desde `Ajustes`, manteniéndose sincronizadas.
 - [ ] Usuario existente con permisos + apps configuradas entra directo a `Home`.
 - [ ] Copy actualizado y verificado en ES, EN y PT (`flutter gen-l10n` + `flutter analyze`).
+
+## Ronda 2 — Feedback tras pruebas en Motorola y Pixel
+
+Contexto: en ambos dispositivos el **paso 1** (`Acceso de uso`) cae directo al interruptor; el **paso 2** (`Mostrar sobre otras apps`) abre una lista de apps donde toca seleccionar **Páramo** y luego activar el interruptor.
+
+- [x] **Transiciones suaves**: agregar `AnimatedSwitcher` (fade + slide horizontal sutil, ~250 ms) entre pantallas de onboarding en `lib/main.dart` y entre pasos dentro de `PermissionsScreen`.
+- [x] **Diferenciar paso 1 y paso 2 de permisos**:
+  - Confirmación breve (~750 ms con check) al completar el paso 1 antes de pasar al paso 2.
+  - Ancla visual del paso 1 completado (`✓ Notar cuando abres una app`) en la parte superior del paso 2.
+  - Guías visuales distintas por paso en `PermissionsScreen`.
+- [x] **Corregir paso 2 (lista → seleccionar → toggle)**:
+  - Copy explícito: primero tocar **Páramo** en la lista y luego activar el interruptor.
+  - Reemplazar `_SwitchVisualHint` único por un mini diagrama de 2 etapas en el paso 2 (lista con filas atenuadas + fila **Páramo** con `>`, seguida de detalle con interruptor encendido).
+- [x] **Simplificar `OnboardingDoneScreen`**:
+  - Quitar la vista previa interactiva (`Probar una pausa ahora`) porque resultaba confusa frente a la app ya activa.
+  - Instruir directo a salir de Páramo y abrir `{appName}` para probar la primera pausa real, con **`Ir al inicio`** como único CTA principal.
+- [x] **Permisos opcionales**: mantenerlos **fuera** del onboarding (banner descartable en `HomeScreen` + `SettingsScreen` → Avanzado) para evitar fatiga de permisos.

@@ -302,19 +302,28 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'Você verá todos os seus apps. Procure Páramo (não suas redes), ative a chave e volte.';
+      'Você verá todos os seus apps. Toque em Páramo na lista (não suas redes) e na próxima tela ative a chave.';
 
   @override
   String get permissionsOverlayHintBefore =>
-      'Você verá todos os seus apps. Procure ';
+      'Você verá todos os seus apps. Toque em ';
 
   @override
   String get permissionsOverlayHintAfter =>
-      ' (não suas redes), ative a chave e volte.';
+      ' na lista (não suas redes) e na próxima tela ative a chave.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Ainda não está ativo. Procure Páramo na lista (não suas redes) e ative a chave.';
+      'Ainda não está ativo. Toque em Páramo na lista (não suas redes) e ative a chave na próxima tela.';
+
+  @override
+  String get permissionsStep1Done => 'Primeiro acesso pronto';
+
+  @override
+  String get permissionsOverlayStep1Label => '1. Toque em Páramo na lista';
+
+  @override
+  String get permissionsOverlayStep2Label => '2. Ative a chave';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -390,36 +399,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String doneSubtitleWithApp(String appName) {
-    return 'Você já pode sair do Páramo. Na próxima vez que abrir $appName, verá uma pausa de 5 segundos.';
+    return 'Saia do Páramo e abra $appName para testar sua primeira pausa de 5 segundos.';
   }
 
   @override
   String get doneSubtitleGeneric =>
-      'Você já pode sair do Páramo. Na próxima vez que abrir um dos apps escolhidos, verá uma pausa de 5 segundos.';
-
-  @override
-  String get doneTryPause => 'Testar uma pausa agora';
+      'Saia do Páramo e abra um dos apps escolhidos para testar sua primeira pausa de 5 segundos.';
 
   @override
   String get doneGoHome => 'Ir para o início';
-
-  @override
-  String get donePreviewStayMindful => 'Não abrir agora';
-
-  @override
-  String get donePreviewHowLong => 'Quanto tempo quer ficar?';
-
-  @override
-  String get donePreviewResultMindful =>
-      'É assim que se quebra o piloto automático.';
-
-  @override
-  String donePreviewResultMinutes(int minutes) {
-    return 'Você teria $minutes min com um lembrete suave no fim.';
-  }
-
-  @override
-  String get donePreviewClose => 'Entendi';
 
   @override
   String get settingsSelectedApps => 'Apps escolhidos';
