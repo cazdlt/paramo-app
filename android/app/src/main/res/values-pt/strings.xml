@@ -2,37 +2,39 @@
 <resources>
     <string name="app_name">Páramo</string>
 
-    <string name="notification_channel_name">Serviço de monitoramento de apps</string>
-    <string name="notification_channel_description">Monitora o uso de apps para pausas conscientes</string>
-    <string name="notification_permissions_required">Permissões necessárias</string>
-    <string name="notification_usage_access_required">Acesso de uso necessário</string>
-    <string name="notification_overlay_required">Permissão de sobreposição necessária</string>
+    <string name="notification_channel_name">Pausas do Páramo</string>
+    <string name="notification_channel_description">Mantém as pausas ativas e mostra o tempo restante</string>
+    <string name="notification_permissions_required">Faltam permissões</string>
+    <string name="notification_usage_access_required">Ative o acesso de uso para manter as pausas</string>
+    <string name="notification_overlay_required">Ative sobrepor a outros apps para mostrar as pausas</string>
     <string name="notification_active_title">Páramo ativo</string>
     <plurals name="notification_restore_monitoring">
-        <item quantity="one">Toque para restaurar o monitoramento de %d app</item>
-        <item quantity="other">Toque para restaurar o monitoramento de %d apps</item>
+        <item quantity="one">Toque para reativar as pausas em %d app</item>
+        <item quantity="other">Toque para reativar as pausas em %d apps</item>
     </plurals>
     <plurals name="notification_monitoring_apps">
-        <item quantity="one">Monitorando %d app</item>
-        <item quantity="other">Monitorando %d apps</item>
+        <item quantity="one">Ativo em %d app</item>
+        <item quantity="other">Ativo em %d apps</item>
     </plurals>
-    <string name="notification_session_paused_title">%1$s — Limite pausado</string>
-    <string name="notification_session_active_title">%1$s — Limite ativo</string>
+    <string name="notification_session_paused_title">%1$s — Em pausa</string>
+    <string name="notification_session_active_title">%1$s — Tempo correndo</string>
     <string name="notification_time_remaining_label">Tempo restante</string>
     <string name="time_remaining_value">%1$d:%2$s restante</string>
 
     <string name="delay_before_opening">Antes de abrir %1$s</string>
     <string name="delay_take_a_breath">Respire fundo</string>
     <string name="pause_take_slow_breath">Respire devagar</string>
-    <string name="delay_stay_mindful">Continuar presente</string>
-    <string name="delay_how_much_time">Quanto tempo você precisa?</string>
-    <string name="delay_choose_continue">Escolha como deseja continuar</string>
+    <string name="delay_stay_mindful">Agora não</string>
+    <string name="delay_how_much_time">Quanto tempo quer ficar?</string>
+    <string name="delay_choose_continue">Escolha um tempo ou volte depois</string>
     <string name="time_option_minutes">%1$d min</string>
     <string name="time_option_extend_minutes">+%1$d min</string>
 
     <string name="expired_session_on">Sessão em %1$s</string>
-    <string name="expired_time_complete">Tempo concluído</string>
+    <string name="expired_time_complete">Tempo esgotado</string>
     <string name="expired_close_app">Fechar app</string>
-    <string name="expired_add_more_time">Ou adicione mais um pouco de tempo</string>
+    <string name="expired_add_more_time">Ou adicione mais alguns minutos</string>
     <string name="expired_choose_action">Feche o app ou adicione mais tempo</string>
+    <string name="default_mindful_message">Respire fundo. Você quer mesmo abrir este app agora?</string>
+    <string name="default_time_expired_message">O tempo acabou. Quer fechar ou adicionar mais alguns minutos?</string>
 </resources>

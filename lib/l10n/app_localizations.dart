@@ -109,13 +109,13 @@ abstract class AppLocalizations {
   /// No description provided for @defaultMindfulMessage.
   ///
   /// In en, this message translates to:
-  /// **'Take a moment to breathe and be present.'**
+  /// **'Pause for a breath. Do you really want to open this?'**
   String get defaultMindfulMessage;
 
   /// No description provided for @defaultTimeExpiredMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your mindful time is complete. How much more time would you like?'**
+  /// **'Time\'s up. Want to wrap up or add a few more minutes?'**
   String get defaultTimeExpiredMessage;
 
   /// No description provided for @settings.
@@ -217,13 +217,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeWatchingApps.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Watching 1 app quietly} other{Watching {count} apps quietly}}'**
+  /// **'{count, plural, =1{Active on 1 app} other{Active on {count} apps}}'**
   String homeWatchingApps(int count);
 
   /// No description provided for @homeChooseAppsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose apps to take a breath before opening'**
+  /// **'Pick the apps where you want a pause first'**
   String get homeChooseAppsSubtitle;
 
   /// No description provided for @homeReadyForApps.
@@ -235,31 +235,31 @@ abstract class AppLocalizations {
   /// No description provided for @homeMonitoringActive.
   ///
   /// In en, this message translates to:
-  /// **'Monitoring active'**
+  /// **'Pauses on'**
   String get homeMonitoringActive;
 
   /// No description provided for @homeMonitoringOff.
   ///
   /// In en, this message translates to:
-  /// **'Monitoring off'**
+  /// **'Pauses off'**
   String get homeMonitoringOff;
 
   /// No description provided for @homeStopMonitoring.
   ///
   /// In en, this message translates to:
-  /// **'Stop monitoring'**
+  /// **'Turn off'**
   String get homeStopMonitoring;
 
   /// No description provided for @homeStartMonitoring.
   ///
   /// In en, this message translates to:
-  /// **'Start monitoring'**
+  /// **'Turn on pauses'**
   String get homeStartMonitoring;
 
   /// No description provided for @homeMonitoredApps.
   ///
   /// In en, this message translates to:
-  /// **'Monitored apps'**
+  /// **'Selected apps'**
   String get homeMonitoredApps;
 
   /// No description provided for @homeNoAppsSelected.
@@ -271,13 +271,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeNoAppsSelectedHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap here to choose the apps you want a moment before opening.'**
+  /// **'Tap here to pick the apps that should pause before opening.'**
   String get homeNoAppsSelectedHint;
 
   /// No description provided for @homeBreathingScreen.
   ///
   /// In en, this message translates to:
-  /// **'Breathing screen'**
+  /// **'Pause screen'**
   String get homeBreathingScreen;
 
   /// No description provided for @homeNoLimits.
@@ -295,43 +295,43 @@ abstract class AppLocalizations {
   /// No description provided for @homeBreathDuration.
   ///
   /// In en, this message translates to:
-  /// **'{seconds, plural, =1{1 second breath} other{{seconds} seconds breath}}'**
+  /// **'{seconds, plural, =1{1 second pause} other{{seconds} seconds pause}}'**
   String homeBreathDuration(int seconds);
 
   /// No description provided for @homeSelectAtLeastOneApp.
   ///
   /// In en, this message translates to:
-  /// **'Select at least one app first'**
+  /// **'Pick at least one app first'**
   String get homeSelectAtLeastOneApp;
 
   /// No description provided for @homeDelayRangeError.
   ///
   /// In en, this message translates to:
-  /// **'Delay must be between 1 and 30 seconds'**
+  /// **'Pause must be between 1 and 30 seconds'**
   String get homeDelayRangeError;
 
   /// No description provided for @homeStartMonitoringError.
   ///
   /// In en, this message translates to:
-  /// **'Could not start monitoring. Check permissions and try again.'**
+  /// **'Couldn\'t turn on pauses. Check your permissions and try again.'**
   String get homeStartMonitoringError;
 
   /// No description provided for @homeMindfulPauseActive.
   ///
   /// In en, this message translates to:
-  /// **'Mindful pause active'**
+  /// **'Pauses are on'**
   String get homeMindfulPauseActive;
 
   /// No description provided for @homeMindfulPausePaused.
   ///
   /// In en, this message translates to:
-  /// **'Mindful pause paused'**
+  /// **'Pauses are off'**
   String get homeMindfulPausePaused;
 
   /// No description provided for @homeNoAttemptsYet.
   ///
   /// In en, this message translates to:
-  /// **'No attempts yet'**
+  /// **'Nothing yet today'**
   String get homeNoAttemptsYet;
 
   /// No description provided for @homePercentOfTotal.
@@ -343,103 +343,103 @@ abstract class AppLocalizations {
   /// No description provided for @homeEntriesAvoided.
   ///
   /// In en, this message translates to:
-  /// **'Entries avoided'**
+  /// **'Skipped opens'**
   String get homeEntriesAvoided;
 
   /// No description provided for @homeMindfulTime.
   ///
   /// In en, this message translates to:
-  /// **'Mindful time'**
+  /// **'Time paused'**
   String get homeMindfulTime;
 
   /// No description provided for @homeInBreathTimeToday.
   ///
   /// In en, this message translates to:
-  /// **'In breath time today'**
+  /// **'Before opening today'**
   String get homeInBreathTimeToday;
 
   /// No description provided for @introEyebrow.
   ///
   /// In en, this message translates to:
-  /// **'HOW PÁRAMO WORKS'**
+  /// **'HOW IT WORKS'**
   String get introEyebrow;
 
   /// No description provided for @introTitle.
   ///
   /// In en, this message translates to:
-  /// **'A quiet pause before the scroll.'**
+  /// **'A moment before you scroll.'**
   String get introTitle;
 
   /// No description provided for @introSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Everything runs locally on your phone. No accounts, no tracking, no hard lockouts.'**
+  /// **'Everything stays on your phone. No accounts, no tracking, no hard lockouts.'**
   String get introSubtitle;
 
   /// No description provided for @introStep1Title.
   ///
   /// In en, this message translates to:
-  /// **'Pick apps that pull you in'**
+  /// **'Pick the apps that pull you in'**
   String get introStep1Title;
 
   /// No description provided for @introStep1Desc.
   ///
   /// In en, this message translates to:
-  /// **'Choose the social, video, or news apps you want to open with intention.'**
+  /// **'Social, video, news — anything you tend to open without thinking.'**
   String get introStep1Desc;
 
   /// No description provided for @introStep2Title.
   ///
   /// In en, this message translates to:
-  /// **'Take a short breath'**
+  /// **'Pause for a few seconds'**
   String get introStep2Title;
 
   /// No description provided for @introStep2Desc.
   ///
   /// In en, this message translates to:
-  /// **'A brief breathing screen appears first to interrupt autopilot.'**
+  /// **'A short breathing screen pops up first, just enough to break autopilot.'**
   String get introStep2Desc;
 
   /// No description provided for @introStep3Title.
   ///
   /// In en, this message translates to:
-  /// **'Decide your time'**
+  /// **'Decide how long to stay'**
   String get introStep3Title;
 
   /// No description provided for @introStep3Desc.
   ///
   /// In en, this message translates to:
-  /// **'Step away or set a quick session limit with a gentle reminder when time is up.'**
+  /// **'Close it and move on, or set a quick time limit with a gentle nudge when it\'s up.'**
   String get introStep3Desc;
 
   /// No description provided for @introChooseApps.
   ///
   /// In en, this message translates to:
-  /// **'Choose apps to monitor'**
+  /// **'Choose apps'**
   String get introChooseApps;
 
   /// No description provided for @introSkip.
   ///
   /// In en, this message translates to:
-  /// **'Skip for now'**
+  /// **'Not now'**
   String get introSkip;
 
   /// No description provided for @permissionsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Páramo'**
+  /// **'Let\'s set up Páramo'**
   String get permissionsTitle;
 
   /// No description provided for @permissionsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Allow the two required permissions to start using Páramo. The two optional ones are recommended for the best experience, and you can skip them anytime.'**
+  /// **'Turn on the two required permissions to get started. The other two are optional — helpful, not required.'**
   String get permissionsSubtitle;
 
   /// No description provided for @permissionsRequiredProgress.
   ///
   /// In en, this message translates to:
-  /// **'{count} of 2 required ready'**
+  /// **'{count} of 2 ready'**
   String permissionsRequiredProgress(int count);
 
   /// No description provided for @permissionsRequired.
@@ -451,43 +451,43 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsRecommended.
   ///
   /// In en, this message translates to:
-  /// **'Recommended (optional)'**
+  /// **'Optional'**
   String get permissionsRecommended;
 
   /// No description provided for @permissionsUsageAccessTitle.
   ///
   /// In en, this message translates to:
-  /// **'Usage Access'**
+  /// **'Usage access'**
   String get permissionsUsageAccessTitle;
 
   /// No description provided for @permissionsUsageAccessDesc.
   ///
   /// In en, this message translates to:
-  /// **'Detects when you open selected apps so your breathing screen can appear.'**
+  /// **'Lets Páramo notice when you open one of your chosen apps.'**
   String get permissionsUsageAccessDesc;
 
   /// No description provided for @permissionsUsageAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'Find Páramo in the list and turn on Allow usage tracking.'**
+  /// **'Find Páramo in the list and switch on usage access.'**
   String get permissionsUsageAccessHint;
 
   /// No description provided for @permissionsOverlayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Display Over Other Apps'**
+  /// **'Display over other apps'**
   String get permissionsOverlayTitle;
 
   /// No description provided for @permissionsOverlayDesc.
   ///
   /// In en, this message translates to:
-  /// **'Shows the breathing screen before a monitored app opens.'**
+  /// **'Lets the pause screen show up right before the app opens.'**
   String get permissionsOverlayDesc;
 
   /// No description provided for @permissionsOverlayRequiredError.
   ///
   /// In en, this message translates to:
-  /// **'Display over other apps is required to show pauses'**
+  /// **'Needed to show the pause screen over other apps'**
   String get permissionsOverlayRequiredError;
 
   /// No description provided for @permissionsNotificationsTitle.
@@ -499,43 +499,43 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsNotificationsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Shows your remaining session time in the status bar.'**
+  /// **'Shows how much time you have left in the status bar.'**
   String get permissionsNotificationsDesc;
 
   /// No description provided for @permissionsNotificationsHint.
   ///
   /// In en, this message translates to:
-  /// **'If skipped, monitoring still runs normally without the countdown notification.'**
+  /// **'Skip this if you prefer — pauses still work, just without the countdown notification.'**
   String get permissionsNotificationsHint;
 
   /// No description provided for @permissionsExactAlarmsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Exact Alarms'**
+  /// **'Exact alarms'**
   String get permissionsExactAlarmsTitle;
 
   /// No description provided for @permissionsExactAlarmsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Triggers your time limit reminder at the exact second your session ends.'**
+  /// **'Triggers your time-up reminder on the exact second.'**
   String get permissionsExactAlarmsDesc;
 
   /// No description provided for @permissionsExactAlarmsHint.
   ///
   /// In en, this message translates to:
-  /// **'If skipped, reminders still work, though they may arrive a little late when your phone is resting.'**
+  /// **'If skipped, reminders still arrive — just occasionally a bit late while the phone rests.'**
   String get permissionsExactAlarmsHint;
 
   /// No description provided for @permissionsUsageAccessError.
   ///
   /// In en, this message translates to:
-  /// **'Error opening usage access settings: {error}'**
+  /// **'Couldn\'t open usage access settings: {error}'**
   String permissionsUsageAccessError(String error);
 
   /// No description provided for @appSelectionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Select apps'**
+  /// **'Choose apps'**
   String get appSelectionTitle;
 
   /// No description provided for @appSelectionSearchHint.
@@ -553,13 +553,13 @@ abstract class AppLocalizations {
   /// No description provided for @appSelectionNoMatches.
   ///
   /// In en, this message translates to:
-  /// **'No matching apps'**
+  /// **'No matches'**
   String get appSelectionNoMatches;
 
   /// No description provided for @appSelectionLoadError.
   ///
   /// In en, this message translates to:
-  /// **'Error loading apps: {error}'**
+  /// **'Couldn\'t load apps: {error}'**
   String appSelectionLoadError(String error);
 
   /// No description provided for @settingsAppearance.
@@ -589,13 +589,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBreathDuration.
   ///
   /// In en, this message translates to:
-  /// **'Breath duration'**
+  /// **'Pause length'**
   String get settingsBreathDuration;
 
   /// No description provided for @settingsBreathingDelay.
   ///
   /// In en, this message translates to:
-  /// **'Breathing delay'**
+  /// **'Before opening'**
   String get settingsBreathingDelay;
 
   /// No description provided for @settingsSecondsValue.
@@ -607,19 +607,19 @@ abstract class AppLocalizations {
   /// No description provided for @settingsTimeLimitOptions.
   ///
   /// In en, this message translates to:
-  /// **'Time limit options'**
+  /// **'Session limits'**
   String get settingsTimeLimitOptions;
 
   /// No description provided for @settingsTimeLimitDesc.
   ///
   /// In en, this message translates to:
-  /// **'Choose up to 3 session durations shown after your breath.'**
+  /// **'Pick up to 3 durations offered after each pause.'**
   String get settingsTimeLimitDesc;
 
   /// No description provided for @settingsMaxOptionsError.
   ///
   /// In en, this message translates to:
-  /// **'Maximum 3 options allowed'**
+  /// **'You can pick up to 3 options'**
   String get settingsMaxOptionsError;
 
   /// No description provided for @settingsMinutesChip.
@@ -631,7 +631,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsScreenBackground.
   ///
   /// In en, this message translates to:
-  /// **'Screen background'**
+  /// **'Pause screen color'**
   String get settingsScreenBackground;
 
   /// No description provided for @settingsMessages.
@@ -643,31 +643,31 @@ abstract class AppLocalizations {
   /// No description provided for @settingsBreathingMessage.
   ///
   /// In en, this message translates to:
-  /// **'Breathing message'**
+  /// **'Pause message'**
   String get settingsBreathingMessage;
 
   /// No description provided for @settingsTimeExpiredMessage.
   ///
   /// In en, this message translates to:
-  /// **'Time expired message'**
+  /// **'Time\'s up message'**
   String get settingsTimeExpiredMessage;
 
   /// No description provided for @settingsMindfulMessageRequired.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a mindful message'**
+  /// **'Write a short message for the pause screen'**
   String get settingsMindfulMessageRequired;
 
   /// No description provided for @settingsTimeExpiredMessageRequired.
   ///
   /// In en, this message translates to:
-  /// **'Please enter a time expired message'**
+  /// **'Write a message for when time runs out'**
   String get settingsTimeExpiredMessageRequired;
 
   /// No description provided for @settingsMinOneTimeLimit.
   ///
   /// In en, this message translates to:
-  /// **'Select at least one time limit option'**
+  /// **'Keep at least one time limit'**
   String get settingsMinOneTimeLimit;
 
   /// No description provided for @settingsAdvanced.
@@ -679,13 +679,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPauseOnLeaveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pause timer when leaving app'**
+  /// **'Pause timer when you leave'**
   String get settingsPauseOnLeaveTitle;
 
   /// No description provided for @settingsPauseOnLeaveDesc.
   ///
   /// In en, this message translates to:
-  /// **'Freeze the countdown when you switch apps or lock your screen'**
+  /// **'Stops the countdown when you switch apps or lock your screen'**
   String get settingsPauseOnLeaveDesc;
 
   /// No description provided for @settingsData.
@@ -697,37 +697,37 @@ abstract class AppLocalizations {
   /// No description provided for @settingsResetStatsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reset statistics'**
+  /// **'Clear stats'**
   String get settingsResetStatsTitle;
 
   /// No description provided for @settingsResetStatsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Clear all recorded breaths and usage stats'**
+  /// **'Deletes all recorded pauses and app usage'**
   String get settingsResetStatsDesc;
 
   /// No description provided for @settingsResetDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reset statistics?'**
+  /// **'Clear all stats?'**
   String get settingsResetDialogTitle;
 
   /// No description provided for @settingsResetDialogBody.
   ///
   /// In en, this message translates to:
-  /// **'This will permanently clear all recorded breaths, avoided opens, and app usage history.'**
+  /// **'This permanently deletes your pauses, skipped opens, and app usage history.'**
   String get settingsResetDialogBody;
 
   /// No description provided for @settingsStatsCleared.
   ///
   /// In en, this message translates to:
-  /// **'Statistics cleared'**
+  /// **'Stats cleared'**
   String get settingsStatsCleared;
 
   /// No description provided for @settingsStatsResetError.
   ///
   /// In en, this message translates to:
-  /// **'Could not reset statistics'**
+  /// **'Couldn\'t clear stats'**
   String get settingsStatsResetError;
 
   /// No description provided for @settingsSaveChanges.
@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPreviewLabel.
   ///
   /// In en, this message translates to:
-  /// **'Before opening app'**
+  /// **'Before opening an app'**
   String get settingsPreviewLabel;
 
   /// No description provided for @swatchDeepMoss.
@@ -847,19 +847,19 @@ abstract class AppLocalizations {
   /// No description provided for @statsEmptyDesc.
   ///
   /// In en, this message translates to:
-  /// **'Breathing moments, avoided opens, and monitored app usage will appear here.'**
+  /// **'Once you pause before opening an app, your numbers will show up here.'**
   String get statsEmptyDesc;
 
   /// No description provided for @statsLimitRespect.
   ///
   /// In en, this message translates to:
-  /// **'Limit respect'**
+  /// **'Staying within limits'**
   String get statsLimitRespect;
 
   /// No description provided for @statsPeakHours.
   ///
   /// In en, this message translates to:
-  /// **'Peak hours'**
+  /// **'Busiest hours'**
   String get statsPeakHours;
 
   /// No description provided for @statsByApp.
@@ -871,19 +871,19 @@ abstract class AppLocalizations {
   /// No description provided for @statsNoOpensAttempted.
   ///
   /// In en, this message translates to:
-  /// **'No opens attempted'**
+  /// **'No opens yet'**
   String get statsNoOpensAttempted;
 
   /// No description provided for @statsPercentOfAttempts.
   ///
   /// In en, this message translates to:
-  /// **'{attempts, plural, =1{{percent}% of 1 attempt} other{{percent}% of {attempts} attempts}}'**
+  /// **'{attempts, plural, =1{{percent}% of 1 open} other{{percent}% of {attempts} opens}}'**
   String statsPercentOfAttempts(int percent, int attempts);
 
   /// No description provided for @statsNoLimitsReached.
   ///
   /// In en, this message translates to:
-  /// **'No limits reached'**
+  /// **'No limits hit yet'**
   String get statsNoLimitsReached;
 
   /// No description provided for @statsClosedOfTotal.
@@ -895,25 +895,25 @@ abstract class AppLocalizations {
   /// No description provided for @statsInBreathingMoments.
   ///
   /// In en, this message translates to:
-  /// **'In breathing moments'**
+  /// **'Spent pausing'**
   String get statsInBreathingMoments;
 
   /// No description provided for @statsMonitoredAppTime.
   ///
   /// In en, this message translates to:
-  /// **'Monitored app time'**
+  /// **'Time in those apps'**
   String get statsMonitoredAppTime;
 
   /// No description provided for @statsActiveScreenTime.
   ///
   /// In en, this message translates to:
-  /// **'Active screen time'**
+  /// **'Active usage'**
   String get statsActiveScreenTime;
 
   /// No description provided for @statsLimitsRespected.
   ///
   /// In en, this message translates to:
-  /// **'Limits respected'**
+  /// **'Limits kept'**
   String get statsLimitsRespected;
 
   /// No description provided for @statsClosedOnTime.
@@ -931,25 +931,25 @@ abstract class AppLocalizations {
   /// No description provided for @statsMostAttemptsAround.
   ///
   /// In en, this message translates to:
-  /// **'Most attempts around {hour}'**
+  /// **'Peak around {hour}'**
   String statsMostAttemptsAround(String hour);
 
   /// No description provided for @statsSlotDetail.
   ///
   /// In en, this message translates to:
-  /// **'{attempts} ({avoided} avoided)'**
+  /// **'{attempts} ({avoided} skipped)'**
   String statsSlotDetail(int attempts, int avoided);
 
   /// No description provided for @statsPercentAvoided.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% avoided'**
+  /// **'{percent}% skipped'**
   String statsPercentAvoided(int percent);
 
   /// No description provided for @statsAppSummary.
   ///
   /// In en, this message translates to:
-  /// **'{avoided}/{total} avoided  ·  {usage} used  ·  {pause} breathing'**
+  /// **'{avoided}/{total} skipped  ·  {usage} used  ·  {pause} paused'**
   String statsAppSummary(int avoided, int total, String usage, String pause);
 }
 

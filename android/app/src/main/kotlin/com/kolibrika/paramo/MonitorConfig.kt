@@ -23,9 +23,10 @@ data class MonitorConfig(
         private const val CONFIG_TMP_FILE_NAME = "monitor_config.json.tmp"
         private const val FLUTTER_PREFS_NAME = "FlutterSharedPreferences"
 
-        const val DEFAULT_MINDFUL_MESSAGE = "Take a moment to breathe and be present."
+        const val DEFAULT_MINDFUL_MESSAGE =
+            "Pause for a breath. Do you really want to open this?"
         const val DEFAULT_TIME_EXPIRED_MESSAGE =
-            "Your mindful time is complete. How much more time would you like?"
+            "Time's up. Want to wrap up or add a few more minutes?"
         const val DEFAULT_BACKGROUND_COLOR = 0xFF1E2E27.toInt()
         val DEFAULT_TIME_LIMIT_OPTIONS = listOf(2, 5, 10)
 
@@ -52,6 +53,22 @@ data class MonitorConfig(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save monitor config: ${e.message}")
+            }
+        }
+
+        private fun resolveMindfulMessage(context: Context, value: String?): String {
+            return if (value.isNullOrEmpty() || value == DEFAULT_MINDFUL_MESSAGE) {
+                context.getString(R.string.default_mindful_message)
+            } else {
+                value
+            }
+        }
+
+        private fun resolveTimeExpiredMessage(context: Context, value: String?): String {
+            return if (value.isNullOrEmpty() || value == DEFAULT_TIME_EXPIRED_MESSAGE) {
+                context.getString(R.string.default_time_expired_message)
+            } else {
+                value
             }
         }
 
@@ -95,18 +112,20 @@ data class MonitorConfig(
                         selectedApps = selectedApps,
                         appNames = appNames,
                         delaySeconds = json.optInt("delaySeconds", 5).coerceIn(1, 30),
-                        mindfulMessage = json.optString("mindfulMessage", DEFAULT_MINDFUL_MESSAGE)
-                            .ifEmpty { DEFAULT_MINDFUL_MESSAGE },
+                        mindfulMessage = resolveMindfulMessage(
+                            context,
+                            json.optString("mindfulMessage", "")
+                        ),
                         backgroundColor = json.optInt("backgroundColor", DEFAULT_BACKGROUND_COLOR),
                         timeLimitOptions = if (timeLimitOptions.isNotEmpty()) {
                             timeLimitOptions
                         } else {
                             DEFAULT_TIME_LIMIT_OPTIONS
                         },
-                        timeExpiredMessage = json.optString(
-                            "timeExpiredMessage",
-                            DEFAULT_TIME_EXPIRED_MESSAGE
-                        ).ifEmpty { DEFAULT_TIME_EXPIRED_MESSAGE },
+                        timeExpiredMessage = resolveTimeExpiredMessage(
+                            context,
+                            json.optString("timeExpiredMessage", "")
+                        ),
                         isMonitoring = json.optBoolean("isMonitoring", false),
                         pauseTimerOnLeave = json.optBoolean("pauseTimerOnLeave", false)
                     )
@@ -126,16 +145,20 @@ data class MonitorConfig(
                 val selectedApps = parseStringArray(prefs.getString("flutter.selected_apps", null)).toSet()
                 val appNames = parseStringMap(prefs.getString("flutter.app_names", null))
                 val delaySeconds = prefs.getLong("flutter.delay_seconds", 5L).toInt().coerceIn(1, 30)
-                val mindfulMessage = prefs.getString("flutter.mindful_message", null)
-                    ?.takeIf { it.isNotEmpty() } ?: DEFAULT_MINDFUL_MESSAGE
+                val mindfulMessage = resolveMindfulMessage(
+                    context,
+                    prefs.getString("flutter.mindful_message", null)
+                )
                 val backgroundColor = prefs.getLong(
                     "flutter.background_color",
                     DEFAULT_BACKGROUND_COLOR.toLong()
                 ).toInt()
                 val timeLimitOptions = parseIntArray(prefs.getString("flutter.time_limit_options", null))
                     .ifEmpty { DEFAULT_TIME_LIMIT_OPTIONS }
-                val timeExpiredMessage = prefs.getString("flutter.time_expired_message", null)
-                    ?.takeIf { it.isNotEmpty() } ?: DEFAULT_TIME_EXPIRED_MESSAGE
+                val timeExpiredMessage = resolveTimeExpiredMessage(
+                    context,
+                    prefs.getString("flutter.time_expired_message", null)
+                )
                 val isMonitoring = prefs.getBoolean("flutter.is_monitoring", false)
                 val pauseTimerOnLeave = prefs.getBoolean("flutter.pause_timer_on_leave", false)
 

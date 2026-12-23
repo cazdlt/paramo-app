@@ -14,11 +14,12 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     this.delaySeconds = 5,
-    this.mindfulMessage = "Take a moment to breathe and be present.",
+    this.mindfulMessage =
+        "Pause for a breath. Do you really want to open this?",
     this.backgroundColor = AppTheme.defaultPauseColor,
     this.timeLimitOptions = const [2, 5, 10],
     this.timeExpiredMessage =
-        "Your mindful time is complete. How much more time would you like?",
+        "Time's up. Want to wrap up or add a few more minutes?",
     this.pauseTimerOnLeave = false,
   });
 

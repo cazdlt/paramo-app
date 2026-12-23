@@ -28,7 +28,10 @@ class MindfulTimeApp extends StatelessWidget {
         return MaterialApp(
           navigatorKey: navigatorKey,
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            ...AppLocalizations.localizationsDelegates,
+            GlobalMaterialLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

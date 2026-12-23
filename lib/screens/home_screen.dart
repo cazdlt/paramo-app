@@ -621,15 +621,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  l10n.homeBreathDuration(_delaySeconds),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: p.ink,
+                Expanded(
+                  child: Text(
+                    l10n.homeBreathDuration(_delaySeconds),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 12),
                 Text(
                   limitsLabel,
                   style: TextStyle(

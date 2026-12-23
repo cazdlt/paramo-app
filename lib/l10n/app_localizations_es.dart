@@ -13,11 +13,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get defaultMindfulMessage =>
-      'Tómate un momento para respirar y estar presente.';
+      'Haz una pausa y respira. ¿De verdad quieres entrar ahora?';
 
   @override
   String get defaultTimeExpiredMessage =>
-      'Tu tiempo consciente terminó. ¿Cuánto tiempo más quieres?';
+      'Se acabó el tiempo. ¿Cerramos o sumas unos minutos más?';
 
   @override
   String get settings => 'Ajustes';
@@ -74,15 +74,15 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Cuidando $count apps en silencio',
-      one: 'Cuidando 1 app en silencio',
+      other: 'Activo en $count apps',
+      one: 'Activo en 1 app',
     );
     return '$_temp0';
   }
 
   @override
   String get homeChooseAppsSubtitle =>
-      'Elige apps para respirar antes de abrirlas';
+      'Elige en qué apps quieres pausar antes de entrar';
 
   @override
   String homeReadyForApps(int count) {
@@ -96,29 +96,29 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get homeMonitoringActive => 'Monitoreo activo';
+  String get homeMonitoringActive => 'Pausas activas';
 
   @override
-  String get homeMonitoringOff => 'Monitoreo pausado';
+  String get homeMonitoringOff => 'Pausas desactivadas';
 
   @override
-  String get homeStopMonitoring => 'Detener monitoreo';
+  String get homeStopMonitoring => 'Desactivar';
 
   @override
-  String get homeStartMonitoring => 'Iniciar monitoreo';
+  String get homeStartMonitoring => 'Activar pausas';
 
   @override
-  String get homeMonitoredApps => 'Apps monitoreadas';
+  String get homeMonitoredApps => 'Apps elegidas';
 
   @override
-  String get homeNoAppsSelected => 'Aún no hay apps seleccionadas';
+  String get homeNoAppsSelected => 'Aún no has elegido apps';
 
   @override
   String get homeNoAppsSelectedHint =>
-      'Toca aquí para elegir las apps en las que quieres hacer una pausa antes de abrir.';
+      'Toca aquí para elegir en qué apps hacer una pausa antes de entrar.';
 
   @override
-  String get homeBreathingScreen => 'Pantalla de respiración';
+  String get homeBreathingScreen => 'Pantalla de pausa';
 
   @override
   String get homeNoLimits => 'Sin límites';
@@ -133,30 +133,30 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
       locale: localeName,
-      other: 'Respiración de $seconds segundos',
-      one: 'Respiración de 1 segundo',
+      other: 'Pausa de $seconds segundos',
+      one: 'Pausa de 1 segundo',
     );
     return '$_temp0';
   }
 
   @override
-  String get homeSelectAtLeastOneApp => 'Primero selecciona al menos una app';
+  String get homeSelectAtLeastOneApp => 'Elige al menos una app primero';
 
   @override
-  String get homeDelayRangeError => 'La pausa debe ser entre 1 y 30 segundos';
+  String get homeDelayRangeError => 'La pausa debe durar entre 1 y 30 segundos';
 
   @override
   String get homeStartMonitoringError =>
-      'No se pudo iniciar el monitoreo. Revisa los permisos e inténtalo de nuevo.';
+      'No se pudieron activar las pausas. Revisa los permisos e inténtalo de nuevo.';
 
   @override
-  String get homeMindfulPauseActive => 'Pausa consciente activa';
+  String get homeMindfulPauseActive => 'Pausas activadas';
 
   @override
-  String get homeMindfulPausePaused => 'Pausa consciente detenida';
+  String get homeMindfulPausePaused => 'Pausas desactivadas';
 
   @override
-  String get homeNoAttemptsYet => 'Sin intentos aún';
+  String get homeNoAttemptsYet => 'Sin intentos por hoy';
 
   @override
   String homePercentOfTotal(int percent, int total) {
@@ -164,120 +164,120 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get homeEntriesAvoided => 'Entradas evitadas';
+  String get homeEntriesAvoided => 'Aperturas evitadas';
 
   @override
-  String get homeMindfulTime => 'Tiempo consciente';
+  String get homeMindfulTime => 'Tiempo en pausa';
 
   @override
-  String get homeInBreathTimeToday => 'En respiración hoy';
+  String get homeInBreathTimeToday => 'Antes de abrir hoy';
 
   @override
-  String get introEyebrow => 'CÓMO FUNCIONA PÁRAMO';
+  String get introEyebrow => 'CÓMO FUNCIONA';
 
   @override
-  String get introTitle => 'Una pausa tranquila antes de deslizar.';
+  String get introTitle => 'Una pausa antes de seguir de largo.';
 
   @override
   String get introSubtitle =>
-      'Todo funciona localmente en tu teléfono. Sin cuentas, sin rastreo, sin bloqueos estrictos.';
+      'Todo queda en tu teléfono. Sin cuentas, sin rastreo y sin bloqueos forzados.';
 
   @override
-  String get introStep1Title => 'Elige las apps que te atrapan';
+  String get introStep1Title => 'Elige las apps que más te atrapan';
 
   @override
   String get introStep1Desc =>
-      'Selecciona las apps sociales, de video o noticias que quieres abrir con intención.';
+      'Redes, video o noticias: esas que sueles abrir casi por inercia.';
 
   @override
-  String get introStep2Title => 'Toma una breve respiración';
+  String get introStep2Title => 'Pausa unos segundos';
 
   @override
   String get introStep2Desc =>
-      'Aparece primero una pantalla de respiración corta para interrumpir el piloto automático.';
+      'Antes de entrar aparece un respiro breve para cortar el piloto automático.';
 
   @override
-  String get introStep3Title => 'Decide tu tiempo';
+  String get introStep3Title => 'Decide cuánto tiempo quedarte';
 
   @override
   String get introStep3Desc =>
-      'Aléjate o fija un límite de sesión rápido con un recordatorio suave cuando termine.';
+      'Sal y sigue con tu día, o elige un límite corto con un aviso suave al terminar.';
 
   @override
-  String get introChooseApps => 'Elegir apps para monitorear';
+  String get introChooseApps => 'Elegir apps';
 
   @override
-  String get introSkip => 'Omitir por ahora';
+  String get introSkip => 'Ahora no';
 
   @override
-  String get permissionsTitle => 'Bienvenido a Páramo';
+  String get permissionsTitle => 'Configuremos Páramo';
 
   @override
   String get permissionsSubtitle =>
-      'Activa los dos permisos obligatorios para empezar a usar Páramo. Los dos opcionales son recomendados para una mejor experiencia y puedes omitirlos cuando quieras.';
+      'Activa los dos permisos necesarios para empezar. Los otros dos son opcionales: ayudan, pero puedes saltarlos.';
 
   @override
   String permissionsRequiredProgress(int count) {
-    return '$count de 2 obligatorios listos';
+    return '$count de 2 listos';
   }
 
   @override
-  String get permissionsRequired => 'Obligatorios';
+  String get permissionsRequired => 'Necesarios';
 
   @override
-  String get permissionsRecommended => 'Recomendados (opcionales)';
+  String get permissionsRecommended => 'Opcionales';
 
   @override
   String get permissionsUsageAccessTitle => 'Acceso de uso';
 
   @override
   String get permissionsUsageAccessDesc =>
-      'Detecta cuando abres las apps seleccionadas para mostrar tu pantalla de respiración.';
+      'Permite notar cuándo abres una de las apps que elegiste.';
 
   @override
   String get permissionsUsageAccessHint =>
-      'Busca Páramo en la lista y activa Permitir acceso de uso.';
+      'Busca Páramo en la lista y activa el acceso de uso.';
 
   @override
   String get permissionsOverlayTitle => 'Mostrar sobre otras apps';
 
   @override
   String get permissionsOverlayDesc =>
-      'Muestra la pantalla de respiración antes de que se abra una app monitoreada.';
+      'Permite mostrar la pausa justo antes de que se abra la app.';
 
   @override
   String get permissionsOverlayRequiredError =>
-      'El permiso para mostrar sobre otras apps es necesario para las pausas';
+      'Se necesita para mostrar la pausa sobre otras apps';
 
   @override
   String get permissionsNotificationsTitle => 'Notificaciones';
 
   @override
   String get permissionsNotificationsDesc =>
-      'Muestra el tiempo restante de la sesión en la barra de estado.';
+      'Muestra cuánto tiempo te queda en la barra de estado.';
 
   @override
   String get permissionsNotificationsHint =>
-      'Si lo omites, el monitoreo sigue funcionando sin la notificación de cuenta regresiva.';
+      'Si lo omites, las pausas igual funcionan, solo sin el contador en la notificación.';
 
   @override
   String get permissionsExactAlarmsTitle => 'Alarmas exactas';
 
   @override
   String get permissionsExactAlarmsDesc =>
-      'Activa el recordatorio de límite de tiempo en el segundo exacto en que termina tu sesión.';
+      'Muestra el aviso cuando el tiempo llega a cero, al segundo.';
 
   @override
   String get permissionsExactAlarmsHint =>
-      'Si lo omites, los recordatorios siguen funcionando, aunque podrían llegar un poco tarde en reposo.';
+      'Si lo omites, los avisos igual llegan, aunque a veces un poco tarde con el teléfono en reposo.';
 
   @override
   String permissionsUsageAccessError(String error) {
-    return 'Error al abrir los ajustes de acceso de uso: $error';
+    return 'No se pudieron abrir los ajustes de acceso de uso: $error';
   }
 
   @override
-  String get appSelectionTitle => 'Seleccionar apps';
+  String get appSelectionTitle => 'Elegir apps';
 
   @override
   String get appSelectionSearchHint => 'Buscar apps';
@@ -286,11 +286,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appSelectionNoAppsFound => 'No se encontraron apps';
 
   @override
-  String get appSelectionNoMatches => 'No hay apps que coincidan';
+  String get appSelectionNoMatches => 'Sin resultados';
 
   @override
   String appSelectionLoadError(String error) {
-    return 'Error al cargar las apps: $error';
+    return 'No se pudieron cargar las apps: $error';
   }
 
   @override
@@ -306,10 +306,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsThemeDark => 'Oscuro';
 
   @override
-  String get settingsBreathDuration => 'Duración de la respiración';
+  String get settingsBreathDuration => 'Duración de la pausa';
 
   @override
-  String get settingsBreathingDelay => 'Pausa de respiración';
+  String get settingsBreathingDelay => 'Antes de abrir';
 
   @override
   String settingsSecondsValue(int seconds) {
@@ -323,14 +323,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get settingsTimeLimitOptions => 'Opciones de límite de tiempo';
+  String get settingsTimeLimitOptions => 'Límites de tiempo';
 
   @override
   String get settingsTimeLimitDesc =>
-      'Elige hasta 3 duraciones de sesión que se muestran después de respirar.';
+      'Elige hasta 3 opciones para mostrar después de la pausa.';
 
   @override
-  String get settingsMaxOptionsError => 'Se permiten máximo 3 opciones';
+  String get settingsMaxOptionsError => 'Puedes elegir máximo 3 opciones';
 
   @override
   String settingsMinutesChip(int minutes) {
@@ -338,69 +338,67 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get settingsScreenBackground => 'Fondo de pantalla';
+  String get settingsScreenBackground => 'Color de la pausa';
 
   @override
   String get settingsMessages => 'Mensajes';
 
   @override
-  String get settingsBreathingMessage => 'Mensaje de respiración';
+  String get settingsBreathingMessage => 'Mensaje de pausa';
 
   @override
-  String get settingsTimeExpiredMessage => 'Mensaje de tiempo terminado';
+  String get settingsTimeExpiredMessage => 'Mensaje al terminar';
 
   @override
   String get settingsMindfulMessageRequired =>
-      'Ingresa un mensaje de respiración';
+      'Escribe un mensaje para la pantalla de pausa';
 
   @override
   String get settingsTimeExpiredMessageRequired =>
-      'Ingresa un mensaje de tiempo terminado';
+      'Escribe un mensaje para cuando se acabe el tiempo';
 
   @override
-  String get settingsMinOneTimeLimit =>
-      'Selecciona al menos una opción de límite de tiempo';
+  String get settingsMinOneTimeLimit => 'Deja al menos un límite de tiempo';
 
   @override
   String get settingsAdvanced => 'Avanzado';
 
   @override
-  String get settingsPauseOnLeaveTitle =>
-      'Pausar temporizador al salir de la app';
+  String get settingsPauseOnLeaveTitle => 'Pausar al salir de la app';
 
   @override
   String get settingsPauseOnLeaveDesc =>
-      'Detiene la cuenta regresiva al cambiar de app o bloquear la pantalla';
+      'Frena la cuenta regresiva si cambias de app o bloqueas la pantalla';
 
   @override
   String get settingsData => 'Datos';
 
   @override
-  String get settingsResetStatsTitle => 'Restablecer estadísticas';
+  String get settingsResetStatsTitle => 'Borrar estadísticas';
 
   @override
   String get settingsResetStatsDesc =>
-      'Borra todas las respiraciones y estadísticas registradas';
+      'Elimina todas las pausas y tiempos registrados';
 
   @override
-  String get settingsResetDialogTitle => '¿Restablecer estadísticas?';
+  String get settingsResetDialogTitle => '¿Borrar todas las estadísticas?';
 
   @override
   String get settingsResetDialogBody =>
-      'Esto borrará de forma permanente todas las respiraciones, aperturas evitadas e historial de uso.';
+      'Se borrarán de forma permanente tus pausas, aperturas evitadas e historial de uso.';
 
   @override
   String get settingsStatsCleared => 'Estadísticas borradas';
 
   @override
   String get settingsStatsResetError =>
-      'No se pudieron restablecer las estadísticas';
+      'No se pudieron borrar las estadísticas';
 
   @override
   String get settingsSaveChanges => 'Guardar cambios';
 
   @override
-  String get settingsPreviewLabel => 'Antes de abrir la app';
+  String get settingsPreviewLabel => 'Antes de abrir una app';
 
   @override
   String get swatchDeepMoss => 'Musgo profundo';
@@ -455,19 +453,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statsEmptyDesc =>
-      'Aquí aparecerán tus momentos de respiración, aperturas evitadas y uso de apps monitoreadas.';
+      'Cuando hagas tus primeras pausas, aquí verás cómo te fue.';
 
   @override
-  String get statsLimitRespect => 'Respeto de límites';
+  String get statsLimitRespect => 'Límites cumplidos';
 
   @override
-  String get statsPeakHours => 'Horas pico';
+  String get statsPeakHours => 'Horas con más intentos';
 
   @override
   String get statsByApp => 'Por app';
 
   @override
-  String get statsNoOpensAttempted => 'Sin intentos de apertura';
+  String get statsNoOpensAttempted => 'Sin intentos aún';
 
   @override
   String statsPercentOfAttempts(int percent, int attempts) {
@@ -489,16 +487,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get statsInBreathingMoments => 'En momentos de respiración';
+  String get statsInBreathingMoments => 'En pausas';
 
   @override
-  String get statsMonitoredAppTime => 'Tiempo en apps monitoreadas';
+  String get statsMonitoredAppTime => 'Tiempo en esas apps';
 
   @override
-  String get statsActiveScreenTime => 'Tiempo activo en pantalla';
+  String get statsActiveScreenTime => 'Uso activo';
 
   @override
-  String get statsLimitsRespected => 'Límites respetados';
+  String get statsLimitsRespected => 'Límites cumplidos';
 
   @override
   String get statsClosedOnTime => 'Cerradas a tiempo';
@@ -508,7 +506,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String statsMostAttemptsAround(String hour) {
-    return 'Más intentos alrededor de las $hour';
+    return 'Pico cerca de las $hour';
   }
 
   @override
@@ -523,6 +521,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String statsAppSummary(int avoided, int total, String usage, String pause) {
-    return '$avoided/$total evitadas  ·  $usage usada  ·  $pause respirando';
+    return '$avoided/$total evitadas  ·  $usage de uso  ·  $pause en pausa';
   }
 }
