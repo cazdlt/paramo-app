@@ -4,7 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
 
-enum _PermissionStep { usageAccess, overlay, notifications, exactAlarms }
+enum _PermissionStep { usageAccess, overlay }
 
 class PermissionsScreen extends StatefulWidget {
   final VoidCallback onPermissionsGranted;
@@ -19,8 +19,6 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     with WidgetsBindingObserver {
   bool _usageAccessGranted = false;
   bool _overlayGranted = false;
-  bool _notificationGranted = false;
-  bool _exactAlarmGranted = false;
   bool _isChecking = true;
 
   List<_PermissionStep> _steps = [];
@@ -51,8 +49,6 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   Future<void> _readStatuses() async {
     _usageAccessGranted = await AppMonitorService.isUsageAccessGranted();
     _overlayGranted = await Permission.systemAlertWindow.isGranted;
-    _notificationGranted = await Permission.notification.isGranted;
-    _exactAlarmGranted = await Permission.scheduleExactAlarm.isGranted;
   }
 
   bool _isGranted(_PermissionStep step) {
@@ -61,16 +57,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         return _usageAccessGranted;
       case _PermissionStep.overlay:
         return _overlayGranted;
-      case _PermissionStep.notifications:
-        return _notificationGranted;
-      case _PermissionStep.exactAlarms:
-        return _exactAlarmGranted;
     }
-  }
-
-  bool _isRequired(_PermissionStep step) {
-    return step == _PermissionStep.usageAccess ||
-        step == _PermissionStep.overlay;
   }
 
   Future<void> _initializeSteps() async {
@@ -111,7 +98,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     if (wasWaiting) {
       setState(() {
         _waitingForStep = null;
-        _showStillOffHint = _isRequired(current);
+        _showStillOffHint = true;
       });
     }
   }
@@ -127,12 +114,12 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         widget.onPermissionsGranted();
         return;
       }
-      final remainingRequired = _steps
-          .where((s) => _isRequired(s) && !_isGranted(s))
+      final remaining = _PermissionStep.values
+          .where((s) => !_isGranted(s))
           .toList();
-      if (remainingRequired.isNotEmpty) {
+      if (remaining.isNotEmpty) {
         setState(() {
-          _steps = remainingRequired;
+          _steps = remaining;
           _currentIndex = 0;
           _showStillOffHint = true;
         });
@@ -181,33 +168,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
           });
         }
         break;
-      case _PermissionStep.notifications:
-        await Permission.notification.request();
-        if (!mounted) return;
-        await _readStatuses();
-        if (!mounted) return;
-        _waitingForStep = null;
-        if (_notificationGranted) {
-          _advanceToNextUngranted();
-        }
-        break;
-      case _PermissionStep.exactAlarms:
-        await Permission.scheduleExactAlarm.request();
-        if (!mounted) return;
-        await _readStatuses();
-        if (!mounted) return;
-        _waitingForStep = null;
-        if (_exactAlarmGranted) {
-          _advanceToNextUngranted();
-        }
-        break;
     }
-  }
-
-  void _skipCurrentStep() {
-    _waitingForStep = null;
-    _showStillOffHint = false;
-    _advanceToNextUngranted();
   }
 
   @override
@@ -228,50 +189,27 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     }
 
     final step = _steps[_currentIndex];
-    final isRequired = _isRequired(step);
     final total = _steps.length;
     final currentNumber = _currentIndex + 1;
     final progress = currentNumber / total;
 
     final String title;
     final String description;
-    final String hint;
-    final String? stillOffMessage;
-    final String ctaLabel;
+    final String stillOffMessage;
     final IconData icon;
 
     switch (step) {
       case _PermissionStep.usageAccess:
         title = l10n.permissionsUsageAccessTitle;
         description = l10n.permissionsUsageAccessDesc;
-        hint = l10n.permissionsUsageAccessHint;
         stillOffMessage = l10n.permissionsUsageAccessStillOff;
-        ctaLabel = l10n.permissionsEnableAction;
         icon = Icons.visibility_outlined;
         break;
       case _PermissionStep.overlay:
         title = l10n.permissionsOverlayTitle;
         description = l10n.permissionsOverlayDesc;
-        hint = l10n.permissionsOverlayHint;
         stillOffMessage = l10n.permissionsOverlayStillOff;
-        ctaLabel = l10n.permissionsEnableAction;
         icon = Icons.layers_outlined;
-        break;
-      case _PermissionStep.notifications:
-        title = l10n.permissionsNotificationsTitle;
-        description = l10n.permissionsNotificationsDesc;
-        hint = l10n.permissionsNotificationsHint;
-        stillOffMessage = null;
-        ctaLabel = l10n.permissionsGrantAction;
-        icon = Icons.notifications_none_rounded;
-        break;
-      case _PermissionStep.exactAlarms:
-        title = l10n.permissionsExactAlarmsTitle;
-        description = l10n.permissionsExactAlarmsDesc;
-        hint = l10n.permissionsExactAlarmsHint;
-        stillOffMessage = null;
-        ctaLabel = l10n.permissionsEnableAction;
-        icon = Icons.alarm_outlined;
         break;
     }
 
@@ -280,50 +218,22 @@ class _PermissionsScreenState extends State<PermissionsScreen>
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 52,
+                  minHeight: constraints.maxHeight - 56,
                 ),
                 child: IntrinsicHeight(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            l10n.permissionsStepProgress(currentNumber, total),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: p.inkSecondary,
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isRequired ? p.surfaceMuted : p.surface,
-                              borderRadius: BorderRadius.circular(999),
-                              border: isRequired
-                                  ? null
-                                  : Border.all(color: p.divider),
-                            ),
-                            child: Text(
-                              isRequired
-                                  ? l10n.permissionsRequiredBadge
-                                  : l10n.permissionsOptionalBadge,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isRequired ? p.accent : p.inkSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        l10n.permissionsStepProgress(currentNumber, total),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: p.inkSecondary,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       ClipRRect(
@@ -335,7 +245,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                           color: p.accent,
                         ),
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: 44),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
@@ -362,7 +272,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                           color: p.inkSecondary,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
@@ -370,16 +280,48 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: p.divider),
                         ),
-                        child: Text(
-                          hint,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            height: 1.5,
-                            color: p.ink,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (step == _PermissionStep.overlay)
+                              Text.rich(
+                                TextSpan(
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    height: 1.5,
+                                    color: p.ink,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: l10n.permissionsOverlayHintBefore,
+                                    ),
+                                    TextSpan(
+                                      text: l10n.appName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: l10n.permissionsOverlayHintAfter,
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              Text(
+                                l10n.permissionsUsageAccessHint,
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  height: 1.5,
+                                  color: p.ink,
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                            _SwitchVisualHint(palette: p, appName: l10n.appName),
+                          ],
                         ),
                       ),
-                      if (_showStillOffHint && stillOffMessage != null) ...[
+                      if (_showStillOffHint) ...[
                         const SizedBox(height: 14),
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -417,18 +359,8 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       const SizedBox(height: 28),
                       FilledButton(
                         onPressed: () => _requestCurrentPermission(step),
-                        child: Text(ctaLabel),
+                        child: Text(l10n.permissionsEnableAction),
                       ),
-                      if (!isRequired) ...[
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _skipCurrentStep,
-                          style: TextButton.styleFrom(
-                            foregroundColor: p.inkSecondary,
-                          ),
-                          child: Text(l10n.permissionsSkip),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -436,6 +368,72 @@ class _PermissionsScreenState extends State<PermissionsScreen>
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _SwitchVisualHint extends StatelessWidget {
+  final MistPalette palette;
+  final String appName;
+
+  const _SwitchVisualHint({required this.palette, required this.appName});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.canvas,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: palette.accent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              Icons.spa_outlined,
+              size: 16,
+              color: palette.onAccent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              appName,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: palette.ink,
+              ),
+            ),
+          ),
+          Container(
+            width: 40,
+            height: 22,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: palette.accent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: palette.onAccent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

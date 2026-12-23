@@ -6,6 +6,7 @@ import 'l10n/app_localizations.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/intro_screen.dart';
 import 'screens/app_selection_screen.dart';
+import 'screens/onboarding_done_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/app_monitor_service.dart';
 import 'theme/app_theme.dart';
@@ -57,6 +58,9 @@ class _InitialScreenState extends State<InitialScreen> {
   bool _hasPermissions = false;
   bool _hasSeenIntro = false;
   bool _introPassed = false;
+  bool _bridgePassed = false;
+  bool _onboardingAppsSaved = false;
+  String? _firstAppName;
 
   @override
   void initState() {
@@ -129,6 +133,16 @@ class _InitialScreenState extends State<InitialScreen> {
         );
       }
 
+      if (!_bridgePassed && !_hasPermissions) {
+        return PermissionsBridgeScreen(
+          onContinue: () {
+            setState(() {
+              _bridgePassed = true;
+            });
+          },
+        );
+      }
+
       if (!_hasPermissions) {
         return PermissionsScreen(
           onPermissionsGranted: () {
@@ -139,10 +153,22 @@ class _InitialScreenState extends State<InitialScreen> {
         );
       }
 
-      return AppSelectionScreen(
-        selectedApps: const [],
-        isOnboarding: true,
-        onOnboardingComplete: () {
+      if (!_onboardingAppsSaved) {
+        return AppSelectionScreen(
+          selectedApps: const [],
+          isOnboarding: true,
+          onOnboardingComplete: (firstAppName) {
+            setState(() {
+              _firstAppName = firstAppName;
+              _onboardingAppsSaved = true;
+            });
+          },
+        );
+      }
+
+      return OnboardingDoneScreen(
+        firstAppName: _firstAppName,
+        onDone: () {
           setState(() {
             _hasSeenIntro = true;
           });

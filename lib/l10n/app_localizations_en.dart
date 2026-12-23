@@ -173,14 +173,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeInBreathTimeToday => 'Before opening today';
 
   @override
+  String get homeOptionalBannerTitle => 'Optional extras';
+
+  @override
+  String get homeOptionalBannerDismiss => 'Dismiss';
+
+  @override
+  String get homeOptionalNotificationsShort =>
+      'Shows the countdown in the status bar';
+
+  @override
+  String get homeOptionalExactAlarmsShort =>
+      'Exact-to-the-second time-up reminder';
+
+  @override
   String get introEyebrow => 'HOW IT WORKS';
 
   @override
-  String get introTitle => 'A moment before you scroll.';
+  String get introTitle => 'A breath before you open.';
 
   @override
   String get introSubtitle =>
-      'Everything stays on your phone. It doesn\'t block apps or replace Digital Wellbeing — it just adds a pause before you open them.';
+      'No blocks. Just a brief pause before opening your apps.';
+
+  @override
+  String get introBridgeTitle => 'First, 2 quick permissions.';
+
+  @override
+  String get introBridgeSubtitle =>
+      'Android needs them to notice when you open an app and show the pause. Everything stays on your phone.';
+
+  @override
+  String get introBridgeStepPermissions => 'Permissions';
+
+  @override
+  String get introBridgeStepApps => 'Your apps';
+
+  @override
+  String get introBridgeStepDone => 'Done';
 
   @override
   String get introStep1Title => 'Pick the apps that pull you in';
@@ -251,34 +281,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsGrantAction => 'Allow';
 
   @override
-  String get permissionsUsageAccessTitle => 'Usage access';
+  String get permissionsUsageAccessTitle => 'Notice when you open an app';
 
   @override
   String get permissionsUsageAccessDesc =>
-      'Lets Páramo notice when you open one of your chosen apps.';
+      'Android needs usage access so Páramo knows when to show the pause.';
 
   @override
   String get permissionsUsageAccessHint =>
-      'On the next screen, find Páramo and turn on the switch. Then come back here.';
+      'On the next screen, turn on the switch and come back to Páramo.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Not turned on yet. Find Páramo in the list and switch it on.';
+      'Not active yet. Turn on the switch and come back to Páramo.';
 
   @override
-  String get permissionsOverlayTitle => 'Display over other apps';
+  String get permissionsOverlayTitle => 'Show the pause on top';
 
   @override
   String get permissionsOverlayDesc =>
-      'Lets the pause screen show up right before the app opens.';
+      'Lets the pause appear right before your app opens.';
 
   @override
   String get permissionsOverlayHint =>
-      'On the next screen you\'ll see all your apps. Find Páramo (not your social apps) and turn on the switch. Then come back here.';
+      'You\'ll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.';
+
+  @override
+  String get permissionsOverlayHintBefore => 'You\'ll see all your apps. Find ';
+
+  @override
+  String get permissionsOverlayHintAfter =>
+      ' (not your social apps), turn on the switch, and come back.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Not turned on yet. Scroll to Páramo (not Instagram or other apps) and switch it on.';
+      'Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -315,7 +352,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appSelectionTitle => 'Choose apps';
 
   @override
-  String get appSelectionOnboardingTitle => 'Pick your apps';
+  String get appSelectionOnboardingTitle => 'Which apps should pause?';
+
+  @override
+  String get appSelectionOnboardingSubtitle =>
+      'Start with 1 or 2 you open on autopilot. You can change them later.';
+
+  @override
+  String get appSelectionSuggested => 'Popular picks';
+
+  @override
+  String get appSelectionAllApps => 'All apps';
 
   @override
   String appSelectionOnboardingCta(int count) {
@@ -337,6 +384,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String appSelectionLoadError(String error) {
     return 'Couldn\'t load apps: $error';
+  }
+
+  @override
+  String get doneTitle => 'All set.';
+
+  @override
+  String doneSubtitleWithApp(String appName) {
+    return 'You can leave Páramo now. Next time you open $appName, you\'ll see a 5-second pause.';
+  }
+
+  @override
+  String get doneSubtitleGeneric =>
+      'You can leave Páramo now. Next time you open one of your chosen apps, you\'ll see a 5-second pause.';
+
+  @override
+  String get doneTryPause => 'Try a pause now';
+
+  @override
+  String get doneGoHome => 'Go to home';
+
+  @override
+  String get donePreviewStayMindful => 'Don\'t open';
+
+  @override
+  String get donePreviewHowLong => 'How long do you want to stay?';
+
+  @override
+  String get donePreviewResultMindful => 'That\'s how autopilot breaks.';
+
+  @override
+  String donePreviewResultMinutes(int minutes) {
+    return 'You\'d have $minutes min with a gentle reminder at the end.';
+  }
+
+  @override
+  String get donePreviewClose => 'Got it';
+
+  @override
+  String get settingsSelectedApps => 'Selected apps';
+
+  @override
+  String get settingsSelectedAppsNone => 'None';
+
+  @override
+  String settingsSelectedAppsAndMore(String apps, int count) {
+    return '$apps and $count more';
   }
 
   @override
@@ -436,11 +529,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Páramo doesn\'t block apps or replace Digital Wellbeing. If you already have a system limit there, that block still takes priority.';
 
   @override
-  String get settingsPauseOnLeaveTitle => 'Pause timer when you leave';
+  String get settingsPauseOnLeaveTitle => 'Freeze time when you leave';
 
   @override
   String get settingsPauseOnLeaveDesc =>
-      'Stops the countdown when you switch apps or lock your screen';
+      'If you switch apps or lock your screen, the timer stops and resumes when you return.';
 
   @override
   String get settingsData => 'Data';

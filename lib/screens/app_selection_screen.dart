@@ -11,7 +11,7 @@ class AppSelectionScreen extends StatefulWidget {
   final List<String> selectedApps;
   final Map<String, String> appNames;
   final bool isOnboarding;
-  final VoidCallback? onOnboardingComplete;
+  final void Function(String? firstAppName)? onOnboardingComplete;
 
   const AppSelectionScreen({
     super.key,
@@ -26,8 +26,20 @@ class AppSelectionScreen extends StatefulWidget {
 }
 
 class _AppSelectionScreenState extends State<AppSelectionScreen> {
+  static const Set<String> _suggestedPackages = {
+    'com.instagram.android',
+    'com.zhiliaoapp.musically',
+    'com.ss.android.ugc.trill',
+    'com.google.android.youtube',
+    'com.twitter.android',
+    'com.reddit.frontpage',
+    'com.facebook.katana',
+    'com.facebook.lite',
+  };
+
   List<LaunchableApp> _installedApps = [];
   List<LaunchableApp> _filteredApps = [];
+  List<LaunchableApp> _suggestedApps = [];
   Set<String> _selectedPackages = {};
   Map<String, String> _appNames = {};
   bool _isLoading = true;
@@ -57,8 +69,14 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       if (!mounted) return;
 
       final sorted = _sortSelectedFirst(apps);
+      final suggested = widget.isOnboarding
+          ? sorted
+                .where((a) => _suggestedPackages.contains(a.packageName))
+                .toList()
+          : <LaunchableApp>[];
       setState(() {
         _installedApps = sorted;
+        _suggestedApps = suggested;
         _filteredApps = _computeFilteredApps(sorted, _searchQuery);
         _isLoading = false;
       });
@@ -102,7 +120,9 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         rank = 0;
       } else if (nameLower.startsWith(queryLower)) {
         rank = 1;
-      } else if (nameLower.split(RegExp(r'\s+')).any((w) => w.startsWith(queryLower))) {
+      } else if (nameLower
+          .split(RegExp(r'\s+'))
+          .any((w) => w.startsWith(queryLower))) {
         rank = 2;
       } else if (nameLower.contains(queryLower)) {
         rank = 3;
@@ -150,8 +170,10 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       await IconStorage.cleanupUnusedIcons(_selectedPackages);
 
       final updatedAppNames = <String, String>{};
+      String? firstAppName;
       for (final app in _installedApps) {
         if (_selectedPackages.contains(app.packageName)) {
+          firstAppName ??= app.name;
           updatedAppNames[app.packageName] = app.name;
           final existingIcon = _appNames['${app.packageName}_icon'];
           if (existingIcon != null && existingIcon.isNotEmpty) {
@@ -186,12 +208,11 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
           await prefs.setString('time_limit_options', json.encode([2, 5, 10]));
         }
         await prefs.setBool('is_monitoring', true);
-        await prefs.setBool('has_seen_intro', true);
         await AppMonitorService.syncConfig();
         await AppMonitorService.startMonitoring();
 
         if (!mounted) return;
-        widget.onOnboardingComplete?.call();
+        widget.onOnboardingComplete?.call(firstAppName);
         return;
       }
 
@@ -206,29 +227,196 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
     }
   }
 
+  Widget _buildSuggestedSection(MistPalette p, AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 10),
+            child: Text(
+              l10n.appSelectionSuggested,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: p.inkSecondary,
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _suggestedApps.map((app) {
+              final isSelected = _selectedPackages.contains(app.packageName);
+              return GestureDetector(
+                onTap: () => _toggleAppSelection(app.packageName),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.fromLTRB(8, 7, 12, 7),
+                  decoration: BoxDecoration(
+                    color: isSelected ? p.surfaceMuted : p.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected ? p.accent : p.divider,
+                      width: isSelected ? 1.4 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _LazyAppIcon(packageName: app.packageName, size: 24),
+                      const SizedBox(width: 8),
+                      Text(
+                        app.name,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: p.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              l10n.appSelectionAllApps,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: p.inkSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOnboardingHeader(MistPalette p, AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.appSelectionOnboardingTitle,
+                  style: TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    letterSpacing: -0.5,
+                    color: p.ink,
+                  ),
+                ),
+              ),
+              if (_selectedPackages.isNotEmpty)
+                TextButton(
+                  onPressed: () => setState(() => _selectedPackages.clear()),
+                  child: Text(l10n.clear),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.appSelectionOnboardingSubtitle,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.45,
+              color: p.inkSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppRow(LaunchableApp app, MistPalette p) {
+    final packageName = app.packageName;
+    final isSelected = _selectedPackages.contains(packageName);
+
+    return InkWell(
+      onTap: () => _toggleAppSelection(packageName),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        child: Row(
+          children: [
+            _LazyAppIcon(packageName: packageName),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                app.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  color: p.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isSelected ? p.accent : Colors.transparent,
+                border: Border.all(
+                  color: isSelected ? p.accent : p.inkTertiary,
+                  width: 1.5,
+                ),
+              ),
+              child: isSelected
+                  ? Icon(Icons.check_rounded, size: 15, color: p.onAccent)
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final showSuggestions =
+        widget.isOnboarding &&
+        _suggestedApps.isNotEmpty &&
+        _searchQuery.trim().isEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.isOnboarding
-              ? l10n.appSelectionOnboardingTitle
-              : l10n.appSelectionTitle,
-        ),
-        actions: [
-          if (_selectedPackages.isNotEmpty)
-            TextButton(
-              onPressed: () => setState(() => _selectedPackages.clear()),
-              child: Text(l10n.clear),
+      appBar: widget.isOnboarding
+          ? null
+          : AppBar(
+              title: Text(l10n.appSelectionTitle),
+              actions: [
+                if (_selectedPackages.isNotEmpty)
+                  TextButton(
+                    onPressed: () => setState(() => _selectedPackages.clear()),
+                    child: Text(l10n.clear),
+                  ),
+              ],
             ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.isOnboarding) _buildOnboardingHeader(p, l10n),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: TextField(
@@ -284,74 +472,23 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                         style: TextStyle(fontSize: 15, color: p.inkSecondary),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                      itemCount: _filteredApps.length,
-                      separatorBuilder: (_, _) =>
-                          Divider(height: 1, color: p.divider),
-                      itemBuilder: (context, index) {
-                        final app = _filteredApps[index];
-                        final packageName = app.packageName;
-                        final isSelected = _selectedPackages.contains(
-                          packageName,
-                        );
-
-                        return InkWell(
-                          onTap: () => _toggleAppSelection(packageName),
-                          borderRadius: BorderRadius.circular(14),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 12,
-                            ),
-                            child: Row(
-                              children: [
-                                _LazyAppIcon(packageName: packageName),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    app.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: p.ink,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 160),
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isSelected
-                                        ? p.accent
-                                        : Colors.transparent,
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? p.accent
-                                          : p.inkTertiary,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: isSelected
-                                      ? Icon(
-                                          Icons.check_rounded,
-                                          size: 15,
-                                          color: p.onAccent,
-                                        )
-                                      : null,
-                                ),
-                              ],
-                            ),
+                  : CustomScrollView(
+                      slivers: [
+                        if (showSuggestions)
+                          SliverToBoxAdapter(
+                            child: _buildSuggestedSection(p, l10n),
                           ),
-                        );
-                      },
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                          sliver: SliverList.separated(
+                            itemCount: _filteredApps.length,
+                            separatorBuilder: (_, _) =>
+                                Divider(height: 1, color: p.divider),
+                            itemBuilder: (context, index) =>
+                                _buildAppRow(_filteredApps[index], p),
+                          ),
+                        ),
+                      ],
                     ),
             ),
             Container(
@@ -363,7 +500,8 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _isSaving ||
+                  onPressed:
+                      _isSaving ||
                           (widget.isOnboarding && _selectedPackages.isEmpty)
                       ? null
                       : _saveSelection,
@@ -390,8 +528,9 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
 
 class _LazyAppIcon extends StatefulWidget {
   final String packageName;
+  final double size;
 
-  const _LazyAppIcon({required this.packageName});
+  const _LazyAppIcon({required this.packageName, this.size = 36});
 
   @override
   State<_LazyAppIcon> createState() => _LazyAppIconState();
@@ -427,36 +566,45 @@ class _LazyAppIconState extends State<_LazyAppIcon> {
   Widget build(BuildContext context) {
     final p = MistPalette.of(context);
     final bytes = _bytes;
+    final radius = widget.size * 0.28;
     if (bytes == null) {
       return Container(
-        width: 36,
-        height: 36,
+        width: widget.size,
+        height: widget.size,
         decoration: BoxDecoration(
           color: p.surfaceMuted,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(radius),
         ),
-        child: Icon(Icons.apps_rounded, size: 18, color: p.inkTertiary),
+        child: Icon(
+          Icons.apps_rounded,
+          size: widget.size * 0.5,
+          color: p.inkTertiary,
+        ),
       );
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(radius),
       child: Image.memory(
         bytes,
-        width: 36,
-        height: 36,
+        width: widget.size,
+        height: widget.size,
         cacheWidth: 96,
         cacheHeight: 96,
         gaplessPlayback: true,
         errorBuilder: (context, error, stackTrace) {
           return Container(
-            width: 36,
-            height: 36,
+            width: widget.size,
+            height: widget.size,
             decoration: BoxDecoration(
               color: p.surfaceMuted,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(radius),
             ),
-            child: Icon(Icons.apps_rounded, size: 18, color: p.inkTertiary),
+            child: Icon(
+              Icons.apps_rounded,
+              size: widget.size * 0.5,
+              color: p.inkTertiary,
+            ),
           );
         },
       ),

@@ -173,14 +173,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeInBreathTimeToday => 'Antes de abrir hoje';
 
   @override
+  String get homeOptionalBannerTitle => 'Melhorias opcionais';
+
+  @override
+  String get homeOptionalBannerDismiss => 'Ocultar';
+
+  @override
+  String get homeOptionalNotificationsShort => 'Contador na barra de status';
+
+  @override
+  String get homeOptionalExactAlarmsShort => 'Aviso exato no segundo';
+
+  @override
   String get introEyebrow => 'COMO FUNCIONA';
 
   @override
-  String get introTitle => 'Uma pausa antes de rolar o feed.';
+  String get introTitle => 'Um respiro antes de entrar.';
 
   @override
   String get introSubtitle =>
-      'Tudo fica no seu celular. Não bloqueia apps nem substitui o Bem-Estar Digital: apenas adiciona uma pausa antes de abrir.';
+      'Sem bloqueios. Só uma pausa breve antes de abrir seus apps.';
+
+  @override
+  String get introBridgeTitle => 'Primeiro, 2 permissões rápidas.';
+
+  @override
+  String get introBridgeSubtitle =>
+      'O Android precisa delas para perceber quando você abre um app e mostrar a pausa. Tudo fica no seu celular.';
+
+  @override
+  String get introBridgeStepPermissions => 'Permissões';
+
+  @override
+  String get introBridgeStepApps => 'Seus apps';
+
+  @override
+  String get introBridgeStepDone => 'Pronto';
 
   @override
   String get introStep1Title => 'Escolha os apps que mais te prendem';
@@ -251,22 +279,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get permissionsGrantAction => 'Permitir';
 
   @override
-  String get permissionsUsageAccessTitle => 'Acesso de uso';
+  String get permissionsUsageAccessTitle => 'Perceber quando você abre um app';
 
   @override
   String get permissionsUsageAccessDesc =>
-      'Permite perceber quando você abre um dos apps escolhidos.';
+      'O Android pede acesso de uso para saber quando mostrar a pausa.';
 
   @override
   String get permissionsUsageAccessHint =>
-      'Na próxima tela, procure o Páramo e ative a chave. Depois volte aqui.';
+      'Na próxima tela, ative a chave e volte para o Páramo.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Ainda não aparece como ativo. Procure o Páramo na lista e ative a chave.';
+      'Ainda não está ativo. Ative a chave e volte para o Páramo.';
 
   @override
-  String get permissionsOverlayTitle => 'Sobrepor a outros apps';
+  String get permissionsOverlayTitle => 'Mostrar a pausa por cima';
 
   @override
   String get permissionsOverlayDesc =>
@@ -274,11 +302,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get permissionsOverlayHint =>
-      'Na próxima tela você verá todos os seus apps. Procure o Páramo (não suas redes) e ative a chave. Depois volte aqui.';
+      'Você verá todos os seus apps. Procure Páramo (não suas redes), ative a chave e volte.';
+
+  @override
+  String get permissionsOverlayHintBefore =>
+      'Você verá todos os seus apps. Procure ';
+
+  @override
+  String get permissionsOverlayHintAfter =>
+      ' (não suas redes), ative a chave e volte.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Ainda não aparece como ativo. Role até o Páramo (não o Instagram nem suas redes) e ative a chave.';
+      'Ainda não está ativo. Procure Páramo na lista (não suas redes) e ative a chave.';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -315,7 +351,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appSelectionTitle => 'Escolher apps';
 
   @override
-  String get appSelectionOnboardingTitle => 'Escolha seus apps';
+  String get appSelectionOnboardingTitle => 'Em quais apps quer pausar?';
+
+  @override
+  String get appSelectionOnboardingSubtitle =>
+      'Comece com 1 ou 2 que você abre no piloto automático. Depois pode mudar.';
+
+  @override
+  String get appSelectionSuggested => 'Sugestões rápidas';
+
+  @override
+  String get appSelectionAllApps => 'Todos os apps';
 
   @override
   String appSelectionOnboardingCta(int count) {
@@ -337,6 +383,53 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String appSelectionLoadError(String error) {
     return 'Não foi possível carregar os apps: $error';
+  }
+
+  @override
+  String get doneTitle => 'Tudo pronto.';
+
+  @override
+  String doneSubtitleWithApp(String appName) {
+    return 'Você já pode sair do Páramo. Na próxima vez que abrir $appName, verá uma pausa de 5 segundos.';
+  }
+
+  @override
+  String get doneSubtitleGeneric =>
+      'Você já pode sair do Páramo. Na próxima vez que abrir um dos apps escolhidos, verá uma pausa de 5 segundos.';
+
+  @override
+  String get doneTryPause => 'Testar uma pausa agora';
+
+  @override
+  String get doneGoHome => 'Ir para o início';
+
+  @override
+  String get donePreviewStayMindful => 'Não abrir agora';
+
+  @override
+  String get donePreviewHowLong => 'Quanto tempo quer ficar?';
+
+  @override
+  String get donePreviewResultMindful =>
+      'É assim que se quebra o piloto automático.';
+
+  @override
+  String donePreviewResultMinutes(int minutes) {
+    return 'Você teria $minutes min com um lembrete suave no fim.';
+  }
+
+  @override
+  String get donePreviewClose => 'Entendi';
+
+  @override
+  String get settingsSelectedApps => 'Apps escolhidos';
+
+  @override
+  String get settingsSelectedAppsNone => 'Nenhum';
+
+  @override
+  String settingsSelectedAppsAndMore(String apps, int count) {
+    return '$apps e mais $count';
   }
 
   @override
@@ -437,11 +530,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Páramo não bloqueia apps nem substitui o Bem-Estar Digital. Se você já tem um limite do sistema lá, esse bloqueio continua valendo.';
 
   @override
-  String get settingsPauseOnLeaveTitle => 'Pausar ao sair do app';
+  String get settingsPauseOnLeaveTitle => 'Congelar o tempo ao sair';
 
   @override
   String get settingsPauseOnLeaveDesc =>
-      'Interrompe a contagem ao trocar de app ou bloquear a tela';
+      'Se você trocar de app ou bloquear a tela, o temporizador para e continua quando voltar.';
 
   @override
   String get settingsData => 'Dados';

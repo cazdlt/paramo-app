@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
+import 'app_selection_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
+  final List<String> selectedApps;
+  final Map<String, String> appNames;
   final int delaySeconds;
   final String mindfulMessage;
   final Color backgroundColor;
@@ -14,6 +19,8 @@ class SettingsScreen extends StatefulWidget {
 
   const SettingsScreen({
     super.key,
+    this.selectedApps = const [],
+    this.appNames = const {},
     this.delaySeconds = 5,
     this.mindfulMessage =
         "Pause for a breath. Do you really want to open this?",
@@ -30,6 +37,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen>
     with WidgetsBindingObserver {
+  late List<String> _selectedApps;
+  late Map<String, String> _appNames;
   late int _delaySeconds;
   late TextEditingController _messageController;
   late Color _backgroundColor;
@@ -45,6 +54,8 @@ class _SettingsScreenState extends State<SettingsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _selectedApps = List<String>.from(widget.selectedApps);
+    _appNames = Map<String, String>.from(widget.appNames);
     _delaySeconds = widget.delaySeconds;
     _messageController = TextEditingController(text: widget.mindfulMessage)
       ..addListener(_onMessageChanged);
@@ -99,6 +110,43 @@ class _SettingsScreenState extends State<SettingsScreen>
     await _checkOptionalPermissions();
   }
 
+  Future<void> _openAppSelection() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AppSelectionScreen(
+          selectedApps: _selectedApps,
+          appNames: _appNames,
+        ),
+      ),
+    );
+
+    if (result != null && result is Map<String, dynamic>) {
+      final apps = List<String>.from(result['selectedApps'] as List);
+      final names = Map<String, String>.from(result['appNames'] as Map);
+      setState(() {
+        _selectedApps = apps;
+        _appNames = names;
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_apps', json.encode(apps));
+      await prefs.setString('app_names', json.encode(names));
+      await AppMonitorService.syncConfig();
+    }
+  }
+
+  String _formatSelectedAppsSummary(AppLocalizations l10n) {
+    if (_selectedApps.isEmpty) return l10n.settingsSelectedAppsNone;
+    final names = _selectedApps
+        .map((pkg) => _appNames[pkg] ?? pkg)
+        .toList();
+    if (names.length <= 2) return names.join(', ');
+    return l10n.settingsSelectedAppsAndMore(
+      names.take(2).join(', '),
+      names.length - 2,
+    );
+  }
+
   void _saveSettings() {
     final l10n = AppLocalizations.of(context)!;
     if (_messageController.text.trim().isEmpty) {
@@ -123,6 +171,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
 
     Navigator.pop(context, {
+      'selectedApps': _selectedApps,
+      'appNames': _appNames,
       'delaySeconds': _delaySeconds,
       'mindfulMessage': _messageController.text.trim(),
       'backgroundColor': _backgroundColor,
@@ -187,6 +237,8 @@ class _SettingsScreenState extends State<SettingsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _buildSelectedAppsRow(p, l10n),
+              const SizedBox(height: 24),
               _buildSectionTitle(p, l10n.settingsAppearance),
               const SizedBox(height: 10),
               _buildThemeSelector(p, l10n),
@@ -257,6 +309,48 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectedAppsRow(MistPalette p, AppLocalizations l10n) {
+    return InkWell(
+      onTap: _openAppSelection,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.settingsSelectedApps,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _formatSelectedAppsSummary(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13.5, color: p.inkSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right_rounded, color: p.inkTertiary, size: 22),
+          ],
         ),
       ),
     );

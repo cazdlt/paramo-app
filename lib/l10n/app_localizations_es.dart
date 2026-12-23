@@ -173,14 +173,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeInBreathTimeToday => 'Antes de abrir hoy';
 
   @override
+  String get homeOptionalBannerTitle => 'Mejoras opcionales';
+
+  @override
+  String get homeOptionalBannerDismiss => 'Ocultar';
+
+  @override
+  String get homeOptionalNotificationsShort => 'Contador en la barra de estado';
+
+  @override
+  String get homeOptionalExactAlarmsShort => 'Aviso exacto al segundo';
+
+  @override
   String get introEyebrow => 'CÓMO FUNCIONA';
 
   @override
-  String get introTitle => 'Una pausa antes de seguir de largo.';
+  String get introTitle => 'Un respiro antes de entrar.';
 
   @override
   String get introSubtitle =>
-      'Todo queda en tu teléfono. No bloquea apps ni reemplaza Bienestar Digital: solo agrega una pausa antes de entrar.';
+      'Sin bloqueos. Solo una pausa breve antes de abrir tus apps.';
+
+  @override
+  String get introBridgeTitle => 'Primero, 2 permisos rápidos.';
+
+  @override
+  String get introBridgeSubtitle =>
+      'Android los necesita para notar cuando abres una app y mostrarte la pausa. Todo queda en tu teléfono.';
+
+  @override
+  String get introBridgeStepPermissions => 'Permisos';
+
+  @override
+  String get introBridgeStepApps => 'Tus apps';
+
+  @override
+  String get introBridgeStepDone => 'Listo';
 
   @override
   String get introStep1Title => 'Elige las apps que más te atrapan';
@@ -251,34 +279,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String get permissionsGrantAction => 'Permitir';
 
   @override
-  String get permissionsUsageAccessTitle => 'Acceso de uso';
+  String get permissionsUsageAccessTitle => 'Notar cuando abres una app';
 
   @override
   String get permissionsUsageAccessDesc =>
-      'Permite notar cuándo abres una de las apps que elegiste.';
+      'Android pide acceso de uso para saber cuándo mostrarte la pausa.';
 
   @override
   String get permissionsUsageAccessHint =>
-      'En la siguiente pantalla, busca Páramo y activa el interruptor. Luego vuelve aquí.';
+      'En la siguiente pantalla, activa el interruptor y vuelve a Páramo.';
 
   @override
   String get permissionsUsageAccessStillOff =>
-      'Aún no aparece activo. Busca Páramo en la lista y activa el interruptor.';
+      'Aún no está activo. Activa el interruptor y vuelve a Páramo.';
 
   @override
-  String get permissionsOverlayTitle => 'Mostrar sobre otras apps';
+  String get permissionsOverlayTitle => 'Mostrar la pausa encima';
 
   @override
   String get permissionsOverlayDesc =>
-      'Permite mostrar la pausa justo antes de que se abra la app.';
+      'Permite mostrar la pausa justo antes de que se abra tu app.';
 
   @override
   String get permissionsOverlayHint =>
-      'En la siguiente pantalla verás todas tus apps. Busca Páramo (no tus redes) y activa el interruptor. Luego vuelve aquí.';
+      'Verás todas tus apps. Busca Páramo (no tus redes), activa el interruptor y vuelve a Páramo.';
+
+  @override
+  String get permissionsOverlayHintBefore => 'Verás todas tus apps. Busca ';
+
+  @override
+  String get permissionsOverlayHintAfter =>
+      ' (no tus redes), activa el interruptor y vuelve a Páramo.';
 
   @override
   String get permissionsOverlayStillOff =>
-      'Aún no aparece activo. Baja hasta Páramo (no Instagram ni tus redes) y activa el interruptor.';
+      'Aún no está activo. Busca Páramo en la lista (no tus redes) y activa el interruptor.';
 
   @override
   String get permissionsOverlayRequiredError =>
@@ -315,7 +350,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appSelectionTitle => 'Elegir apps';
 
   @override
-  String get appSelectionOnboardingTitle => 'Elige tus apps';
+  String get appSelectionOnboardingTitle => '¿En qué apps quieres pausar?';
+
+  @override
+  String get appSelectionOnboardingSubtitle =>
+      'Empieza con 1 o 2 que abras en piloto automático. Luego puedes cambiarlas.';
+
+  @override
+  String get appSelectionSuggested => 'Sugerencias rápidas';
+
+  @override
+  String get appSelectionAllApps => 'Todas las apps';
 
   @override
   String appSelectionOnboardingCta(int count) {
@@ -337,6 +382,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String appSelectionLoadError(String error) {
     return 'No se pudieron cargar las apps: $error';
+  }
+
+  @override
+  String get doneTitle => 'Todo listo.';
+
+  @override
+  String doneSubtitleWithApp(String appName) {
+    return 'Ya puedes salir de Páramo. La próxima vez que abras $appName, verás una pausa de 5 segundos.';
+  }
+
+  @override
+  String get doneSubtitleGeneric =>
+      'Ya puedes salir de Páramo. La próxima vez que abras una de tus apps elegidas, verás una pausa de 5 segundos.';
+
+  @override
+  String get doneTryPause => 'Probar una pausa ahora';
+
+  @override
+  String get doneGoHome => 'Ir al inicio';
+
+  @override
+  String get donePreviewStayMindful => 'No abrir ahora';
+
+  @override
+  String get donePreviewHowLong => '¿Cuánto tiempo quieres entrar?';
+
+  @override
+  String get donePreviewResultMindful => 'Así se corta el piloto automático.';
+
+  @override
+  String donePreviewResultMinutes(int minutes) {
+    return 'Tendrías $minutes min con un aviso suave al terminar.';
+  }
+
+  @override
+  String get donePreviewClose => 'Entendido';
+
+  @override
+  String get settingsSelectedApps => 'Apps elegidas';
+
+  @override
+  String get settingsSelectedAppsNone => 'Ninguna';
+
+  @override
+  String settingsSelectedAppsAndMore(String apps, int count) {
+    return '$apps y $count más';
   }
 
   @override
@@ -436,11 +527,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Páramo no bloquea apps ni reemplaza Bienestar Digital. Si ya tienes un límite del sistema allí, ese bloqueo sigue mandando.';
 
   @override
-  String get settingsPauseOnLeaveTitle => 'Pausar al salir de la app';
+  String get settingsPauseOnLeaveTitle => 'Congelar el tiempo al salir';
 
   @override
   String get settingsPauseOnLeaveDesc =>
-      'Frena la cuenta regresiva si cambias de app o bloqueas la pantalla';
+      'Si cambias de app o bloqueas la pantalla, el temporizador se detiene y continúa cuando vuelvas.';
 
   @override
   String get settingsData => 'Datos';

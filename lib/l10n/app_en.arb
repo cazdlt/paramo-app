@@ -76,10 +76,19 @@
   "homeEntriesAvoided": "Skipped opens",
   "homeMindfulTime": "Time paused",
   "homeInBreathTimeToday": "Before opening today",
+  "homeOptionalBannerTitle": "Optional extras",
+  "homeOptionalBannerDismiss": "Dismiss",
+  "homeOptionalNotificationsShort": "Shows the countdown in the status bar",
+  "homeOptionalExactAlarmsShort": "Exact-to-the-second time-up reminder",
 
   "introEyebrow": "HOW IT WORKS",
-  "introTitle": "A moment before you scroll.",
-  "introSubtitle": "Everything stays on your phone. It doesn't block apps or replace Digital Wellbeing — it just adds a pause before you open them.",
+  "introTitle": "A breath before you open.",
+  "introSubtitle": "No blocks. Just a brief pause before opening your apps.",
+  "introBridgeTitle": "First, 2 quick permissions.",
+  "introBridgeSubtitle": "Android needs them to notice when you open an app and show the pause. Everything stays on your phone.",
+  "introBridgeStepPermissions": "Permissions",
+  "introBridgeStepApps": "Your apps",
+  "introBridgeStepDone": "Done",
   "introStep1Title": "Pick the apps that pull you in",
   "introStep1Desc": "Social, video, news — anything you tend to open without thinking.",
   "introStep2Title": "Pause for a few seconds",
@@ -112,14 +121,16 @@
   "permissionsSkip": "Skip",
   "permissionsEnableAction": "Open settings",
   "permissionsGrantAction": "Allow",
-  "permissionsUsageAccessTitle": "Usage access",
-  "permissionsUsageAccessDesc": "Lets Páramo notice when you open one of your chosen apps.",
-  "permissionsUsageAccessHint": "On the next screen, find Páramo and turn on the switch. Then come back here.",
-  "permissionsUsageAccessStillOff": "Not turned on yet. Find Páramo in the list and switch it on.",
-  "permissionsOverlayTitle": "Display over other apps",
-  "permissionsOverlayDesc": "Lets the pause screen show up right before the app opens.",
-  "permissionsOverlayHint": "On the next screen you'll see all your apps. Find Páramo (not your social apps) and turn on the switch. Then come back here.",
-  "permissionsOverlayStillOff": "Not turned on yet. Scroll to Páramo (not Instagram or other apps) and switch it on.",
+  "permissionsUsageAccessTitle": "Notice when you open an app",
+  "permissionsUsageAccessDesc": "Android needs usage access so Páramo knows when to show the pause.",
+  "permissionsUsageAccessHint": "On the next screen, turn on the switch and come back to Páramo.",
+  "permissionsUsageAccessStillOff": "Not active yet. Turn on the switch and come back to Páramo.",
+  "permissionsOverlayTitle": "Show the pause on top",
+  "permissionsOverlayDesc": "Lets the pause appear right before your app opens.",
+  "permissionsOverlayHint": "You'll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.",
+  "permissionsOverlayHintBefore": "You'll see all your apps. Find ",
+  "permissionsOverlayHintAfter": " (not your social apps), turn on the switch, and come back.",
+  "permissionsOverlayStillOff": "Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.",
   "permissionsOverlayRequiredError": "Needed to show the pause screen over other apps",
   "permissionsNotificationsTitle": "Notifications",
   "permissionsNotificationsDesc": "Shows how much time you have left in the status bar.",
@@ -135,7 +146,10 @@
   },
 
   "appSelectionTitle": "Choose apps",
-  "appSelectionOnboardingTitle": "Pick your apps",
+  "appSelectionOnboardingTitle": "Which apps should pause?",
+  "appSelectionOnboardingSubtitle": "Start with 1 or 2 you open on autopilot. You can change them later.",
+  "appSelectionSuggested": "Popular picks",
+  "appSelectionAllApps": "All apps",
   "appSelectionOnboardingCta": "Start pausing ({count})",
   "@appSelectionOnboardingCta": {
     "placeholders": {
@@ -153,6 +167,36 @@
     }
   },
 
+  "doneTitle": "All set.",
+  "doneSubtitleWithApp": "You can leave Páramo now. Next time you open {appName}, you'll see a 5-second pause.",
+  "@doneSubtitleWithApp": {
+    "placeholders": {
+      "appName": { "type": "String" }
+    }
+  },
+  "doneSubtitleGeneric": "You can leave Páramo now. Next time you open one of your chosen apps, you'll see a 5-second pause.",
+  "doneTryPause": "Try a pause now",
+  "doneGoHome": "Go to home",
+  "donePreviewStayMindful": "Don't open",
+  "donePreviewHowLong": "How long do you want to stay?",
+  "donePreviewResultMindful": "That's how autopilot breaks.",
+  "donePreviewResultMinutes": "You'd have {minutes} min with a gentle reminder at the end.",
+  "@donePreviewResultMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "donePreviewClose": "Got it",
+
+  "settingsSelectedApps": "Selected apps",
+  "settingsSelectedAppsNone": "None",
+  "settingsSelectedAppsAndMore": "{apps} and {count} more",
+  "@settingsSelectedAppsAndMore": {
+    "placeholders": {
+      "apps": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
   "settingsAppearance": "Appearance",
   "settingsThemeSystem": "System",
   "settingsThemeLight": "Light",
@@ -189,8 +233,8 @@
   "settingsOptionalPermissions": "Optional permissions",
   "settingsDigitalWellbeingTitle": "Works alongside Digital Wellbeing",
   "settingsDigitalWellbeingDesc": "Páramo doesn't block apps or replace Digital Wellbeing. If you already have a system limit there, that block still takes priority.",
-  "settingsPauseOnLeaveTitle": "Pause timer when you leave",
-  "settingsPauseOnLeaveDesc": "Stops the countdown when you switch apps or lock your screen",
+  "settingsPauseOnLeaveTitle": "Freeze time when you leave",
+  "settingsPauseOnLeaveDesc": "If you switch apps or lock your screen, the timer stops and resumes when you return.",
   "settingsData": "Data",
   "settingsResetStatsTitle": "Clear stats",
   "settingsResetStatsDesc": "Deletes all recorded pauses and app usage",

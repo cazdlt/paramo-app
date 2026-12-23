@@ -1,84 +1,105 @@
 # Plan de UX y Onboarding — Páramo
 
-Documento de trabajo para retomar los cambios de onboarding, permisos, Home y Ajustes tras pruebas reales con usuarios (ej. F63).
+Documento de trabajo para los cambios de onboarding, permisos, Home y Ajustes tras pruebas reales con usuarios y revisión de copy/flujo.
 
-## Hallazgos de las pruebas reales
+## Hallazgos y feedback
 
-1. **Demasiada fricción de configuración inicial**: el usuario siente que debe configurar todo (duración, límites, mensajes, permisos) antes de empezar, cuando debería ser: elegir apps y listo, con defaults sanos.
-2. **Permisos poco claros, especialmente el 2.º (`Mostrar sobre otras apps`)**: abre una lista larga de todas las apps del teléfono. Sin instrucción explícita, la persona cree que ahí debe elegir/bloquear Instagram en vez de activar el permiso para **Páramo**.
-3. **Convivencia ambigua con Bienestar Digital**: si la app ya está bloqueada por Bienestar Digital, no es evidente qué manda ni cómo se complementan ambas herramientas.
-4. **Comportamientos no obvios**: al configurar los chips `2, 5, 10 min`, se puede pensar que ese límite queda fijo para siempre en vez de ser las opciones rápidas que se eligen *después de cada pausa*.
-
-## Estado actual en el código
-
-- Orden actual en `lib/main.dart`: `PermissionsScreen` → `IntroScreen` ("Elegir apps") → `HomeScreen`.
-- `lib/screens/permissions_screen.dart`: muestra las 4 tarjetas a la vez (2 necesarias + 2 opcionales). `Acceso de uso` tiene `hint`; `Mostrar sobre otras apps` **no** tiene `hint`.
-- `lib/screens/intro_screen.dart`: permite saltar a `AppSelectionScreen`, guarda `selected_apps`, pone `is_monitoring = true` y arranca el servicio.
-- `lib/screens/home_screen.dart`: muestra estado, resumen de hoy, apps elegidas y tarjeta "Pantalla de pausa" (duplica acceso a Ajustes).
-- `lib/screens/settings_screen.dart`: lista plana con live preview, apariencia, duración, límites, color, mensajes, pausa al salir y borrado de estadísticas.
+1. **Demasiado texto y tono corporativo en el onboarding**: la portada (`IntroScreen`) y el flujo actual tienen demasiado texto en tarjetas (`01 / 02 / 03`, notas de Bienestar Digital, cajas largas en permisos) y poco espacio, claridad y sensación de "respiro".
+2. **Salto brusco a permisos sin avisar**: al tocar `Empezar` cae directo a pedir permisos del sistema sin transición ni contexto.
+3. **Permisos: mucho texto donde no hace falta, poco en el "para qué"**:
+   - Los títulos usan nombres técnicos de Android (`Acceso de uso`, `Mostrar sobre otras apps`) en vez de explicar *para qué sirven*.
+   - Pedir 4 permisos seguidos (2 obligatorios + 2 opcionales) añade demasiada fricción; conviene dejar solo los 2 obligatorios en el onboarding y visibilizar los 2 opcionales después en Home y Ajustes.
+   - En **Acceso de uso** (permiso 1) no toca buscar en una lista: solo activar el interruptor y volver a Páramo.
+   - En **Mostrar sobre otras apps** (permiso 2) sí aparece la lista de todas las apps: toca buscar **Páramo** (no tus redes), activar el interruptor y volver a Páramo.
+4. **Salto directo a la lista de apps sin contexto**: tras permisos entra de golpe a la lista completa de apps sin explicación ni respiro.
+5. **Falta cierre (`¡Listo!`) y guía de qué hacer**: al confirmar apps cae directo a Home sin confirmar que ya está funcionando ni mostrar qué esperar.
+6. **Conflicto de vocabulario en Ajustes → Avanzado**: *"Pausar al salir de la app"* confunde con el concepto central de **"pausa / respirar"**. Reservar *"pausa"* exclusivamente para el respiro antes de entrar y usar *"tiempo" / "temporizador"* para el límite de uso.
+7. **Apps elegidas en Ajustes**: hoy solo se editan desde Home; también deberían aparecer en Ajustes para que toda la configuración viva en un mismo lugar.
 
 ## Flujo y arquitectura objetivo
 
 ### 1. Nuevo orden de onboarding
-`Intro` → `Permisos (1 a 1)` → `Seleccionar apps` → `¡Listo! (Home activo)`
+`Portada (respiro)` → `Puente ("2 permisos rápidos")` → `Permiso 1` → `Permiso 2` → `Elegir apps` → `¡Listo! (+ Probar pausa)` → `Home`
 
-- **Intro (`IntroScreen`)**:
-  - Explica brevemente qué hace Páramo y aclara en una línea que **no bloquea apps ni reemplaza Bienestar Digital** (agrega una pausa antes de entrar; si ya hay un límite activo en Bienestar Digital, ese bloqueo del sistema sigue mandando).
-  - CTA principal: `Empezar` (lleva a Permisos).
-- **Permisos 1 a 1 (`PermissionsScreen`)**:
-  - Flujo paso a paso (1 de 4, 2 de 4, 3 de 4, 4 de 4), una sola pantalla/tarjeta enfocada a la vez.
-  - Orden sugerido:
-    1. **Acceso de uso** (obligatorio) — instrucción explícita: *"En la siguiente pantalla, busca **Páramo** y activa el interruptor. Luego vuelve aquí."*
-    2. **Mostrar sobre otras apps** (obligatorio) — instrucción **muy** clara: *"En la siguiente pantalla verás todas tus apps. Busca **Páramo** (no tus redes) y activa el interruptor. Luego vuelve aquí."*
-    3. **Notificaciones** (opcional, con botón visible `Omitir`) — explica qué ganas y qué pasa si lo saltas.
-    4. **Alarmas exactas** (opcional, con botón visible `Omitir`) — explica qué ganas y qué pasa si lo saltas.
-  - Si el usuario vuelve de Ajustes de Android sin haber activado el permiso obligatorio, mostrar un mensaje amable recordando qué app buscar (**Páramo**), no un error seco.
-  - Mostrar progreso claro (ej. barra o `Paso 1 de 4` / etiqueta `Necesario` vs `Opcional`).
-- **Seleccionar apps (`AppSelectionScreen`)**:
-  - Paso final del onboarding: al confirmar al menos 1 app, guarda con defaults sanos (`delay_seconds = 5`, `time_limit_options = [2, 5, 10]`, `is_monitoring = true`), inicia el monitoreo y va directo a `HomeScreen`.
-  - Incluir una nota breve opcional sobre Bienestar Digital (si ya bloqueaste una app allí, ese límite del sistema sigue vigente).
-- **¡Listo! (`HomeScreen`)**:
-  - Entra con el monitoreo ya activo y sin pedir ajustes extra.
+- **Portada (`IntroScreen`)**:
+  - Ultra limpia y respirable: halo respirando más grande como protagonista, mucho espacio en blanco.
+  - Título corto: *"Un respiro antes de entrar."*
+  - Una sola línea suave debajo: *"Sin bloqueos. Solo una pausa breve antes de abrir tus apps."*
+  - Quitar la tarjeta `01 / 02 / 03` y la nota de Bienestar Digital de la portada (Bienestar Digital permanece solo en Ajustes).
+  - CTA principal: `Empezar`.
 
-### 2. Simplificar y clarificar `HomeScreen`
-- Mantener el foco en lo esencial del día a día:
-  - Estado principal (`Pausas activas` / `Desactivadas` + botón activar/desactivar).
-  - Resumen de hoy (tap → `StatsScreen`).
-  - Apps elegidas (tap/botón → `AppSelectionScreen`).
-- **Mover la tarjeta "Pantalla de pausa" fuera del Home** (queda accesible desde `Ajustes`).
-- Mantener el botón de `Ajustes` arriba a la derecha, claro y discreto.
+- **Puente antes de permisos**:
+  - Pantalla intermedia liviana para avisar qué viene antes de abrir ajustes del sistema.
+  - Título: *"Primero, 2 permisos rápidos."*
+  - Subtítulo (1–2 líneas): *"Android los necesita para notar cuando abres una app y mostrarte la pausa. Todo queda en tu teléfono."*
+  - Mini indicador del recorrido: `Permisos → Tus apps → Listo`.
+  - CTA: `Continuar`.
 
-### 3. Simplificar `SettingsScreen` y separar `Avanzado`
-- **Sección principal (simple y obvia)**:
-  - Apariencia (`Sistema` / `Claro` / `Oscuro`).
-  - Duración de la pausa (con mini ayuda: *"Cuántos segundos esperas antes de que te pregunte si entrar."*).
-  - Opciones al entrar / Límites de tiempo (aclarar explícitamente: *"Después de cada pausa te preguntaremos cuánto tiempo quieres entrar. Estos son los botones que aparecerán."*).
-- **Sección `Avanzado` (idealmente plegada por defecto con `ExpansionTile` o similar)**:
-  - Color de la pantalla de pausa + preview.
-  - Mensajes personalizados (pausa y al terminar).
-  - Pausar al salir de la app (`pauseTimerOnLeave`).
-  - Datos (`Borrar estadísticas`).
-- Nota sobre Bienestar Digital (o breve sección de ayuda/notas) explicando la convivencia.
+- **Permisos 1 a 1 (`PermissionsScreen` — solo los 2 obligatorios)**:
+  - Invertir jerarquía: **título = para qué sirve en humano**, cuerpo = instrucción corta de 1 línea + pista visual (`[ícono] Páramo   [●]`) en lugar de bloques largos de texto.
+  - **Paso 1 de 2 — Acceso de uso**:
+    - Título: *"Notar cuando abres una app"*
+    - Instrucción: *"En la siguiente pantalla, activa el interruptor y vuelve a Páramo."* (No toca buscar en lista.)
+  - **Paso 2 de 2 — Mostrar sobre otras apps**:
+    - Título: *"Mostrar la pausa encima"*
+    - Instrucción: *"Verás todas tus apps. Busca **Páramo** (no tus redes), activa el interruptor y vuelve a Páramo."*
+  - Si el usuario vuelve sin haber activado el permiso, mostrar recordatorio amable y breve.
+  - **Notificaciones** y **Alarmas exactas** salen del onboarding y pasan a ser sugerencias opcionales visibles en `HomeScreen` y `SettingsScreen`.
+
+- **Elegir apps (`AppSelectionScreen` en modo onboarding)**:
+  - Encabezado con aire (sin AppBar apretado):
+    - Título: *"¿En qué apps quieres pausar?"*
+    - Subtítulo: *"Empieza con 1 o 2 que abras en piloto automático. Luego puedes cambiarlas."*
+  - Opcional: mostrar arriba una sección breve de sugerencias rápidas si están instaladas (Instagram, TikTok, YouTube, X, Reddit, Facebook).
+  - Al confirmar al menos 1 app, guarda con defaults sanos (`delay_seconds = 5`, `time_limit_options = [2, 5, 10]`, `is_monitoring = true`), arranca el monitoreo y avanza a la pantalla `¡Listo!`.
+
+- **Pantalla de cierre (`¡Listo!`)**:
+  - Mismo estilo respirable con halo.
+  - Título: *"Todo listo."*
+  - Subtítulo concreto usando el nombre de la primera app elegida: *"Ya puedes salir de Páramo. La próxima vez que abras **Instagram**, verás una pausa de 5 segundos."* (o fallback genérico si aplica).
+  - Acciones:
+    - Principal: **`Probar una pausa ahora`** — dispara una vista previa interactiva de 5 segundos ahí mismo para sentir el respiro y entender los botones `2 / 5 / 10 min` sin manual.
+    - Secundaria: **`Ir al inicio`** (lleva a `HomeScreen` y marca onboarding completado).
+
+### 2. `HomeScreen`
+- Mantener el foco en lo esencial: estado (`Pausas activas` / `Desactivadas`), resumen de hoy y apps elegidas.
+- **Tarjeta/banner discreto de permisos opcionales**: mientras falte `Notificaciones` o `Alarmas exactas`, mostrar un aviso suave y descartable en Home (con botón rápido para activar cada uno y una línea explicando qué mejora: contador en barra de estado / aviso exacto al segundo). Desaparece al activarlos o descartarlo, y siempre queda accesible en `Ajustes → Avanzado`.
+
+### 3. `SettingsScreen`
+- **Agregar `Apps elegidas` al inicio de Ajustes**: fila limpia con resumen corto (ej. `Instagram, YouTube y 1 más` o `3 apps`) y chevron `>` hacia `AppSelectionScreen` (guardando cambios al volver).
+- **Sección principal**:
+  - `Apps elegidas`
+  - Apariencia (`Sistema` / `Claro` / `Oscuro`)
+  - Duración de la pausa
+  - Opciones al entrar (`2, 5, 10 min`)
+- **Personalización (plegable)**: color de pantalla de pausa + preview + mensajes.
+- **Avanzado (plegable)**:
+  - Renombrar *"Pausar al salir de la app"* para no confundir con la pausa/respiro:
+    - Título: **`Congelar el tiempo al salir`** (alternativa: **`Conservar minutos al salir`**)
+    - Descripción: *"Si cambias de app o bloqueas la pantalla, el temporizador se detiene y continúa cuando vuelvas."*
+  - Permisos opcionales (`Notificaciones` y `Alarmas exactas`).
+  - Borrar estadísticas.
+  - Nota de convivencia con Bienestar Digital.
 
 ### 4. Claridad de copy (ES / EN / PT)
-- Actualizar `lib/l10n/app_es.arb`, `lib/l10n/app_en.arb` y `lib/l10n/app_pt.arb`.
-- Regenerar con `flutter gen-l10n`.
-- Revisar que el lenguaje sea directo y humano (sin jerga técnica como `overlay`, `system alert window`, etc.).
+- Actualizar `lib/l10n/app_es.arb`, `lib/l10n/app_en.arb` y `lib/l10n/app_pt.arb` y correr `flutter gen-l10n`.
+- Lenguaje directo, calmado y humano; sin jerga técnica ni bloques largos.
 
 ## Archivos a modificar al implementar
 
-- `lib/main.dart` — invertir estado inicial a `Intro` → `Permisos` → `Select apps` → `Home` (y respetar usuarios existentes que ya tienen `selected_apps` o permisos otorgados).
-- `lib/screens/intro_screen.dart` — copy de convivencia con Bienestar Digital y botón que lleva a Permisos.
-- `lib/screens/permissions_screen.dart` — convertir a wizard 1 a 1 con instrucciones muy claras para buscar **Páramo** y botones `Omitir` en los 2 opcionales.
-- `lib/screens/app_selection_screen.dart` — modo onboarding opcional (texto de cierre tipo `Activar` / `Empezar`) y nota breve de Bienestar Digital.
-- `lib/screens/home_screen.dart` — quitar tarjeta "Pantalla de pausa" del Home y dejar solo estado, hoy y apps elegidas.
-- `lib/screens/settings_screen.dart` — clarificar textos (sobre todo límites `2, 5, 10`) y mover personalización secundaria + `pauseTimerOnLeave` + `Borrar estadísticas` a una sección `Avanzado` plegable.
+- `lib/main.dart` — incluir paso puente y pantalla `¡Listo!` en el flujo de onboarding (respetando usuarios existentes que van directo a `HomeScreen`).
+- `lib/screens/intro_screen.dart` — simplificar portada a respiro + título + 1 línea + CTA; agregar paso puente previo a permisos (o separarlo en widget/pantalla dedicada).
+- `lib/screens/permissions_screen.dart` — limitar onboarding a los 2 permisos obligatorios, invertir jerarquía a *para qué*, pista visual con **Páramo** en negrita y corregir copy del paso 1 (sin "buscar", solo activar y volver) y paso 2 (buscar Páramo, activar y volver).
+- `lib/screens/app_selection_screen.dart` — encabezado con aire en modo onboarding y sección opcional de apps frecuentes arriba.
+- `lib/screens/onboarding_done_screen.dart` (nuevo) — pantalla `¡Listo!` con nombre de app elegida y acción `Probar una pausa ahora` + `Ir al inicio`.
+- `lib/screens/home_screen.dart` — agregar banner/tarjeta discreta y descartable para permisos opcionales faltantes (`Notificaciones` / `Alarmas exactas`) y reflejar cambios de apps desde `SettingsScreen`.
+- `lib/screens/settings_screen.dart` — agregar fila `Apps elegidas` y renombrar `pauseTimerOnLeave` a `Congelar el tiempo al salir`.
 - `lib/l10n/app_es.arb`, `lib/l10n/app_en.arb`, `lib/l10n/app_pt.arb` + `flutter gen-l10n`.
 
 ## Checklist de verificación al implementar
 
-- [ ] Probar flujo limpio (sin permisos ni `has_seen_intro`): `Intro` → `Permisos 1/4..4/4` → `AppSelection` → `Home` activo.
-- [ ] Probar omitiendo `Notificaciones` y `Alarmas exactas`: permite avanzar igual y activar monitoreo.
-- [ ] Probar usuario existente con permisos + apps ya configuradas: entra directo a `Home`.
-- [ ] Correr `flutter gen-l10n` y `flutter analyze`.
-- [ ] Verificar copy en ES, EN y PT.
+- [ ] Flujo limpio: `Portada` → `Puente` → `Permiso 1` → `Permiso 2` → `Elegir apps` → `¡Listo!` (probar pausa + ir al inicio) → `Home` activo.
+- [ ] Banner de permisos opcionales aparece en `Home` si faltan `Notificaciones` o `Alarmas exactas`, permite activarlos y desaparece al otorgarlos o descartarlo.
+- [ ] `Apps elegidas` editable tanto desde `Home` como desde `Ajustes`, manteniéndose sincronizadas.
+- [ ] Usuario existente con permisos + apps configuradas entra directo a `Home`.
+- [ ] Copy actualizado y verificado en ES, EN y PT (`flutter gen-l10n` + `flutter analyze`).

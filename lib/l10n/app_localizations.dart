@@ -358,6 +358,30 @@ abstract class AppLocalizations {
   /// **'Before opening today'**
   String get homeInBreathTimeToday;
 
+  /// No description provided for @homeOptionalBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional extras'**
+  String get homeOptionalBannerTitle;
+
+  /// No description provided for @homeOptionalBannerDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get homeOptionalBannerDismiss;
+
+  /// No description provided for @homeOptionalNotificationsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the countdown in the status bar'**
+  String get homeOptionalNotificationsShort;
+
+  /// No description provided for @homeOptionalExactAlarmsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact-to-the-second time-up reminder'**
+  String get homeOptionalExactAlarmsShort;
+
   /// No description provided for @introEyebrow.
   ///
   /// In en, this message translates to:
@@ -367,14 +391,44 @@ abstract class AppLocalizations {
   /// No description provided for @introTitle.
   ///
   /// In en, this message translates to:
-  /// **'A moment before you scroll.'**
+  /// **'A breath before you open.'**
   String get introTitle;
 
   /// No description provided for @introSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Everything stays on your phone. It doesn\'t block apps or replace Digital Wellbeing — it just adds a pause before you open them.'**
+  /// **'No blocks. Just a brief pause before opening your apps.'**
   String get introSubtitle;
+
+  /// No description provided for @introBridgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First, 2 quick permissions.'**
+  String get introBridgeTitle;
+
+  /// No description provided for @introBridgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android needs them to notice when you open an app and show the pause. Everything stays on your phone.'**
+  String get introBridgeSubtitle;
+
+  /// No description provided for @introBridgeStepPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get introBridgeStepPermissions;
+
+  /// No description provided for @introBridgeStepApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your apps'**
+  String get introBridgeStepApps;
+
+  /// No description provided for @introBridgeStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get introBridgeStepDone;
 
   /// No description provided for @introStep1Title.
   ///
@@ -499,49 +553,61 @@ abstract class AppLocalizations {
   /// No description provided for @permissionsUsageAccessTitle.
   ///
   /// In en, this message translates to:
-  /// **'Usage access'**
+  /// **'Notice when you open an app'**
   String get permissionsUsageAccessTitle;
 
   /// No description provided for @permissionsUsageAccessDesc.
   ///
   /// In en, this message translates to:
-  /// **'Lets Páramo notice when you open one of your chosen apps.'**
+  /// **'Android needs usage access so Páramo knows when to show the pause.'**
   String get permissionsUsageAccessDesc;
 
   /// No description provided for @permissionsUsageAccessHint.
   ///
   /// In en, this message translates to:
-  /// **'On the next screen, find Páramo and turn on the switch. Then come back here.'**
+  /// **'On the next screen, turn on the switch and come back to Páramo.'**
   String get permissionsUsageAccessHint;
 
   /// No description provided for @permissionsUsageAccessStillOff.
   ///
   /// In en, this message translates to:
-  /// **'Not turned on yet. Find Páramo in the list and switch it on.'**
+  /// **'Not active yet. Turn on the switch and come back to Páramo.'**
   String get permissionsUsageAccessStillOff;
 
   /// No description provided for @permissionsOverlayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Display over other apps'**
+  /// **'Show the pause on top'**
   String get permissionsOverlayTitle;
 
   /// No description provided for @permissionsOverlayDesc.
   ///
   /// In en, this message translates to:
-  /// **'Lets the pause screen show up right before the app opens.'**
+  /// **'Lets the pause appear right before your app opens.'**
   String get permissionsOverlayDesc;
 
   /// No description provided for @permissionsOverlayHint.
   ///
   /// In en, this message translates to:
-  /// **'On the next screen you\'ll see all your apps. Find Páramo (not your social apps) and turn on the switch. Then come back here.'**
+  /// **'You\'ll see all your apps. Find Páramo (not your social apps), turn on the switch, and come back.'**
   String get permissionsOverlayHint;
+
+  /// No description provided for @permissionsOverlayHintBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll see all your apps. Find '**
+  String get permissionsOverlayHintBefore;
+
+  /// No description provided for @permissionsOverlayHintAfter.
+  ///
+  /// In en, this message translates to:
+  /// **' (not your social apps), turn on the switch, and come back.'**
+  String get permissionsOverlayHintAfter;
 
   /// No description provided for @permissionsOverlayStillOff.
   ///
   /// In en, this message translates to:
-  /// **'Not turned on yet. Scroll to Páramo (not Instagram or other apps) and switch it on.'**
+  /// **'Not active yet. Find Páramo in the list (not your social apps) and turn on the switch.'**
   String get permissionsOverlayStillOff;
 
   /// No description provided for @permissionsOverlayRequiredError.
@@ -601,8 +667,26 @@ abstract class AppLocalizations {
   /// No description provided for @appSelectionOnboardingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pick your apps'**
+  /// **'Which apps should pause?'**
   String get appSelectionOnboardingTitle;
+
+  /// No description provided for @appSelectionOnboardingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with 1 or 2 you open on autopilot. You can change them later.'**
+  String get appSelectionOnboardingSubtitle;
+
+  /// No description provided for @appSelectionSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular picks'**
+  String get appSelectionSuggested;
+
+  /// No description provided for @appSelectionAllApps.
+  ///
+  /// In en, this message translates to:
+  /// **'All apps'**
+  String get appSelectionAllApps;
 
   /// No description provided for @appSelectionOnboardingCta.
   ///
@@ -639,6 +723,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load apps: {error}'**
   String appSelectionLoadError(String error);
+
+  /// No description provided for @doneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All set.'**
+  String get doneTitle;
+
+  /// No description provided for @doneSubtitleWithApp.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave Páramo now. Next time you open {appName}, you\'ll see a 5-second pause.'**
+  String doneSubtitleWithApp(String appName);
+
+  /// No description provided for @doneSubtitleGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave Páramo now. Next time you open one of your chosen apps, you\'ll see a 5-second pause.'**
+  String get doneSubtitleGeneric;
+
+  /// No description provided for @doneTryPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a pause now'**
+  String get doneTryPause;
+
+  /// No description provided for @doneGoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to home'**
+  String get doneGoHome;
+
+  /// No description provided for @donePreviewStayMindful.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t open'**
+  String get donePreviewStayMindful;
+
+  /// No description provided for @donePreviewHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long do you want to stay?'**
+  String get donePreviewHowLong;
+
+  /// No description provided for @donePreviewResultMindful.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s how autopilot breaks.'**
+  String get donePreviewResultMindful;
+
+  /// No description provided for @donePreviewResultMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'d have {minutes} min with a gentle reminder at the end.'**
+  String donePreviewResultMinutes(int minutes);
+
+  /// No description provided for @donePreviewClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get donePreviewClose;
+
+  /// No description provided for @settingsSelectedApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected apps'**
+  String get settingsSelectedApps;
+
+  /// No description provided for @settingsSelectedAppsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get settingsSelectedAppsNone;
+
+  /// No description provided for @settingsSelectedAppsAndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{apps} and {count} more'**
+  String settingsSelectedAppsAndMore(String apps, int count);
 
   /// No description provided for @settingsAppearance.
   ///
@@ -799,13 +961,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPauseOnLeaveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pause timer when you leave'**
+  /// **'Freeze time when you leave'**
   String get settingsPauseOnLeaveTitle;
 
   /// No description provided for @settingsPauseOnLeaveDesc.
   ///
   /// In en, this message translates to:
-  /// **'Stops the countdown when you switch apps or lock your screen'**
+  /// **'If you switch apps or lock your screen, the timer stops and resumes when you return.'**
   String get settingsPauseOnLeaveDesc;
 
   /// No description provided for @settingsData.

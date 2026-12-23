@@ -29,6 +29,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _pauseTimerOnLeave = false;
   bool _isMonitoring = false;
   bool _isLoading = true;
+  bool _notificationGranted = true;
+  bool _exactAlarmGranted = true;
+  bool _optionalBannerDismissed = false;
   MindfulStats _todayStats = const MindfulStats();
 
   @override
@@ -49,7 +52,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadTodayStats();
+      _refreshOptionalPermissions();
     }
+  }
+
+  Future<void> _refreshOptionalPermissions() async {
+    final notification = await Permission.notification.isGranted;
+    final exactAlarm = await Permission.scheduleExactAlarm.isGranted;
+    if (!mounted) return;
+    setState(() {
+      _notificationGranted = notification;
+      _exactAlarmGranted = exactAlarm;
+    });
+  }
+
+  Future<void> _dismissOptionalBanner() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('optional_permissions_banner_dismissed', true);
+    if (!mounted) return;
+    setState(() => _optionalBannerDismissed = true);
+  }
+
+  Future<void> _requestNotificationPermission() async {
+    await Permission.notification.request();
+    await _refreshOptionalPermissions();
+  }
+
+  Future<void> _requestExactAlarmPermission() async {
+    await Permission.scheduleExactAlarm.request();
+    await _refreshOptionalPermissions();
   }
 
   Future<void> _loadTodayStats() async {
@@ -85,6 +116,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final timeExpiredMessage = prefs.getString('time_expired_message');
     final pauseTimerOnLeave = prefs.getBool('pause_timer_on_leave') ?? false;
     final monitoring = prefs.getBool('is_monitoring') ?? false;
+    final optionalBannerDismissed =
+        prefs.getBool('optional_permissions_banner_dismissed') ?? false;
+    final notificationGranted = await Permission.notification.isGranted;
+    final exactAlarmGranted = await Permission.scheduleExactAlarm.isGranted;
 
     if (!mounted) return;
     setState(() {
@@ -97,6 +132,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _timeExpiredMessage = timeExpiredMessage;
       _pauseTimerOnLeave = pauseTimerOnLeave;
       _isMonitoring = monitoring;
+      _optionalBannerDismissed = optionalBannerDismissed;
+      _notificationGranted = notificationGranted;
+      _exactAlarmGranted = exactAlarmGranted;
       _isLoading = false;
     });
 
@@ -200,6 +238,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(
         builder: (context) => SettingsScreen(
+          selectedApps: _selectedApps,
+          appNames: _appNames,
           delaySeconds: _delaySeconds,
           mindfulMessage: _mindfulMessage ?? l10n.defaultMindfulMessage,
           backgroundColor: _backgroundColor,
@@ -213,6 +253,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (result != null && result is Map<String, dynamic>) {
       setState(() {
+        if (result['selectedApps'] != null) {
+          _selectedApps = List<String>.from(result['selectedApps'] as List);
+        }
+        if (result['appNames'] != null) {
+          _appNames = Map<String, String>.from(result['appNames'] as Map);
+        }
         _delaySeconds = result['delaySeconds'] as int;
         _mindfulMessage = result['mindfulMessage'] as String;
         _backgroundColor = result['backgroundColor'] as Color;
@@ -221,8 +267,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _pauseTimerOnLeave = result['pauseTimerOnLeave'] as bool;
       });
       await _saveSettings();
+    } else {
+      final prefs = await SharedPreferences.getInstance();
+      final appsJson = prefs.getString('selected_apps');
+      final appNamesJson = prefs.getString('app_names');
+      if (mounted && appsJson != null) {
+        setState(() {
+          _selectedApps = List<String>.from(json.decode(appsJson));
+          _appNames = appNamesJson != null
+              ? Map<String, String>.from(json.decode(appNamesJson))
+              : <String, String>{};
+        });
+      }
     }
     await _loadTodayStats();
+    await _refreshOptionalPermissions();
   }
 
   Future<void> _navigateToStats() async {
@@ -291,6 +350,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildStatusCard(p, l10n, statusSubtitle),
+              if (!_optionalBannerDismissed &&
+                  (!_notificationGranted || !_exactAlarmGranted)) ...[
+                const SizedBox(height: 16),
+                _buildOptionalPermissionsBanner(p, l10n),
+              ],
               const SizedBox(height: 28),
               _buildSectionHeader(
                 p,
@@ -390,6 +454,118 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOptionalPermissionsBanner(MistPalette p, AppLocalizations l10n) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.homeOptionalBannerTitle,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.inkSecondary,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: _dismissOptionalBanner,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.inkTertiary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  l10n.homeOptionalBannerDismiss,
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+          if (!_notificationGranted) ...[
+            const SizedBox(height: 10),
+            _buildOptionalPermissionRow(
+              p,
+              title: l10n.permissionsNotificationsTitle,
+              subtitle: l10n.homeOptionalNotificationsShort,
+              actionLabel: l10n.enable,
+              onPressed: _requestNotificationPermission,
+            ),
+          ],
+          if (!_exactAlarmGranted) ...[
+            const SizedBox(height: 10),
+            _buildOptionalPermissionRow(
+              p,
+              title: l10n.permissionsExactAlarmsTitle,
+              subtitle: l10n.homeOptionalExactAlarmsShort,
+              actionLabel: l10n.enable,
+              onPressed: _requestExactAlarmPermission,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionalPermissionRow(
+    MistPalette p, {
+    required String title,
+    required String subtitle,
+    required String actionLabel,
+    required VoidCallback onPressed,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: p.ink,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                subtitle,
+                style: TextStyle(fontSize: 12.5, color: p.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            foregroundColor: p.accent,
+            backgroundColor: p.surfaceMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            shape: const StadiumBorder(),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(actionLabel, style: const TextStyle(fontSize: 13)),
+        ),
+      ],
     );
   }
 

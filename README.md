@@ -4,7 +4,8 @@ A Flutter + native Kotlin Android app that helps you be more intentional with yo
 
 ## Features
 
-- **Permission Management**: Guided setup for Usage Access, Display Over Other Apps, Notifications, and Exact Alarms, with automatic refresh on return from Settings.
+- **Guided Onboarding**: Breathing intro, transition bridge, 2 required permissions (`Usage Access` and `Display Over Other Apps`), app selection with popular picks, and a closing screen with an interactive 5-second pause preview.
+- **Optional Permissions Banner**: `Notifications` and `Exact Alarms` stay out of onboarding and appear as dismissible suggestions in Home and Settings → Advanced.
 - **Fast App Selection**: Lists launchable apps cleanly and loads resized icons lazily on demand.
 - **Mindful Delay**: Customizable countdown with a mindful message before opening monitored apps.
 - **Time Limits**: Select time limits (2, 5, 10, 15, 20, or 30 minutes) for monitored apps.
@@ -16,10 +17,10 @@ A Flutter + native Kotlin Android app that helps you be more intentional with yo
 
 ## How It Works
 
-1. **Grant Permissions**: Enable Usage Access (plus overlay, notifications, and exact alarms).
-2. **Select Apps**: Choose which launchable apps you want to add mindful limits to.
-3. **Configure Settings**: Set your delay duration, time limit options, and custom messages.
-4. **Start Monitoring**: Enable the monitoring service.
+1. **Grant Required Permissions**: Enable Usage Access and Display Over Other Apps via the guided 2-step flow (Notifications and Exact Alarms are optional and can be enabled later from Home or Settings).
+2. **Select Apps**: Choose which launchable apps you want to add mindful limits to, starting from suggested popular apps or the full list.
+3. **Preview & Start**: Try the interactive 5-second pause preview or go straight to Home with monitoring enabled by default.
+4. **Configure Settings**: Edit selected apps, delay duration, time limit options, and custom messages from Settings.
 5. **Mindful Pause**: When you open a selected app, adaptive `UsageStatsManager` polling detects the foreground switch and shows your delay screen.
 6. **Choose Time Limit**: After the pause, select how long you want to use the app.
 7. **Track Time**: A native chronometer notification tracks remaining time and `AlarmManager` triggers `TimeExpiredActivity` precisely when time runs out.
