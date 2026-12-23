@@ -11,24 +11,18 @@ Permiso `INTERNET` en release: **no solicitado** (solo presente en manifests de 
 
 El proyecto ya cuenta con `android/app/release.keystore` y `build.gradle.kts` ya está preparado para leer `android/key.properties` (ignorado en git). R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) ya está habilitado.
 
-**Estado actual:** ya se generó un keystore nuevo (`PKCS12`, RSA 2048, alias `upload`, DN `CN=ZDLT Labs, O=ZDLT Labs, L=Bogota, C=CO`), se creó `android/key.properties` (`chmod 600`, ignorado en git), ambos quedaron respaldados en 1Password (vault `Personal`), y `build/app/outputs/bundle/release/app-release.aab` ya quedó compilado y verificado (`jar verified.`, firma `ZDLT Labs`).
+**Estado actual (22 dic 2026):** `1.0.0+1` enviado a **Closed testing** y en revisión (*In review*) en Google Play Console.
 
 1. Si necesitas verificar el alias del keystore existente:
    ```bash
    keytool -list -v -keystore android/app/release.keystore
    ```
-2. Crea el archivo `android/key.properties` con tus credenciales:
-   ```properties
-   storePassword=TU_STORE_PASSWORD
-   keyPassword=TU_KEY_PASSWORD
-   keyAlias=TU_KEY_ALIAS
-   storeFile=release.keystore
-   ```
-3. Compila el App Bundle firmado para Play Console:
+2. Para futuras builds de release (valida firma, genera `.aab` y APK, y crea el symlink `store_assets/app-release.aab`):
    ```bash
-   flutter build appbundle --release
+   ./scripts/build_release.sh
    ```
-   Salida esperada: `build/app/outputs/bundle/release/app-release.aab`
+   *(Para generar solo el `.aab`: `./scripts/build_release.sh --aab-only`.)*
+3. Salida esperada: `build/app/outputs/bundle/release/app-release.aab` y symlink ignorado en git `store_assets/app-release.aab`.
    > **Nota sobre símbolos de depuración:** si Flutter muestra `Release app bundle failed to strip debug symbols from native libraries` al final pero existe `build/app/outputs/bundle/release/app-release.aab`, el paquete `.aab` sí se generó correctamente y es válido para subirlo a Play Console (es un aviso conocido entre Flutter CLI y AGP 9; en Play Console solo podría aparecer una advertencia no bloqueante sobre símbolos nativos C/C++).
 4. Verifica que el `.aab` esté firmado con tu keystore de release (no debug):
    ```bash
@@ -39,10 +33,11 @@ El proyecto ya cuenta con `android/app/release.keystore` y `build.gradle.kts` ya
 
 ## 2. Política de Privacidad (URL pública lista)
 
-Ya está publicada en Cloudflare Workers (`paramo-site`, cuenta `strtchy` / zona `kolibrika.com`, código versionado en `site/worker.js` y `site/wrangler.jsonc`):
-- **Landing:** `https://paramo.kolibrika.com/`
+Ya está publicada en Cloudflare Workers Static Assets (`paramo-site`, cuenta `strtchy` / zona `kolibrika.com`, código versionado en `site/public/` y `site/wrangler.jsonc`):
+- **Landing:** `https://paramo.kolibrika.com/` (ES), `/en` (EN), `/pt` (PT-BR)
 - **Política (ES):** `https://paramo.kolibrika.com/privacy`
 - **Política (EN):** `https://paramo.kolibrika.com/privacy/en`
+- **Política (PT-BR):** `https://paramo.kolibrika.com/privacy/pt`
 
 ### Contenido publicado (resumen)
 
@@ -76,13 +71,13 @@ La app ya **no** usa `AccessibilityService` (fue reemplazado por polling adaptat
 ### A. Visibilidad de apps (`<queries>`)
 - Ya **no** se solicita `QUERY_ALL_PACKAGES` en `AndroidManifest.xml`; se reemplazó por un bloque `<queries>` limitado a apps lanzables (`ACTION_MAIN` + `CATEGORY_LAUNCHER`), por lo que no se requiere declaración especial en Play Console.
 
-### B. `FOREGROUND_SERVICE_SPECIAL_USE`
-- **Justificación sugerida:**
+### B. `FOREGROUND_SERVICE_SPECIAL_USE` *(completada)*
+- Se envió la declaración en **App content** con video demostrativo en YouTube (**Unlisted**) mostrando el inicio del monitoreo, la notificación persistente, la pantalla de respiración y el temporizador activo.
+- **Justificación enviada:**
   > Maintains lightweight, user-initiated foreground-app monitoring using `UsageStatsManager` (`250 ms` idle, `1000 ms` during an active session, paused when the screen is off) and displays an ongoing native chronometer notification with the remaining session countdown timer when the user opens a monitored app with a time limit.
 
-### C. `SCHEDULE_EXACT_ALARM`
-- **Justificación sugerida:**
-  > Triggers the time-expired reminder screen at the exact moment the user-selected session limit ends. Falls back gracefully to `setAndAllowWhileIdle` if exact alarm access is not granted.
+### C. `SCHEDULE_EXACT_ALARM` *(no requiere formulario en Play Console)*
+- Play Console solo exige declaración para `USE_EXACT_ALARM`. Páramo usa `SCHEDULE_EXACT_ALARM` (acceso especial opcional otorgado por el usuario en Ajustes) con fallback a `setAndAllowWhileIdle` si no está habilitado.
 
 ### D. `PACKAGE_USAGE_STATS` y `SYSTEM_ALERT_WINDOW`
 - Si Play Console solicita aclaración en la revisión:
@@ -118,14 +113,8 @@ Preparar y subir en **Crecimiento > Presencia en Google Play Store > Ficha de Pl
     ```bash
     uv run --offline --with pillow python scripts/generate_feature_graphic.py
     ```
-- **Capturas de pantalla de teléfono (pendiente):** mínimo 2 (recomendado 4–6, relación 16:9 o 9:16, mostrando permisos, selector de apps, pantalla de respiración con el halo, recordatorio flotante de sesión y estadísticas).
-- **Título en Play Store (máx. 30 caracteres):**
-  - **EN (predeterminado):** `Páramo: Mindful Screen Time` *(27 caracteres)*
-  - **ES (`es-419` / `es-ES`):** `Páramo: Tiempo de pantalla` *(26 caracteres)* o `Páramo: Menos tiempo de uso` *(27 caracteres)*
-- **Descripción corta (máx. 80 caracteres):**
-  - **EN:** `Take a breath before opening apps and set session limits. 100% offline, no ads.` *(79 caracteres)*
-  - **ES:** `Respira antes de abrir tus apps y reduce tu tiempo de pantalla. Local y gratis.` *(79 caracteres)*
-- **Descripción completa (máx. 4000 caracteres):** describir el momento de respiración antes de abrir apps, límites de sesión configurables, recordatorio flotante discreto, estadísticas locales y enfoque sin `AccessibilityService`, sin recopilación de datos ni permiso de internet.
+- **Capturas de pantalla de teléfono:** **Listo** — 8 capturas 1080 × 2160 en `store_assets/screenshots/play_store/` (orden sugerido en `store_assets/play_store_listing.md`).
+- **Textos de la ficha (`Title`, `Short description`, `Full description` en `en-US`, `es-419`/`es-ES` y `pt-BR`):** **Listo** — versionados en `store_assets/play_store_listing.md`.
 
 ---
 
@@ -141,7 +130,8 @@ Preparar y subir en **Crecimiento > Presencia en Google Play Store > Ficha de Pl
    - **Seguridad de los datos (Data Safety):** indica que no recopilas ni compartes datos de usuario.
    - **Declaraciones de permisos:** completa `FOREGROUND_SERVICE_SPECIAL_USE` y `SCHEDULE_EXACT_ALARM` usando los textos de la sección 3 (ya no aplica `QUERY_ALL_PACKAGES`).
 3. **Ficha de Play Store:** sube el ícono (512 × 512 corregido), gráfico de funciones, capturas y descripciones de la sección 4.
-4. **Prueba cerrada (obligatoria con cuenta personal):**
+4. **Prueba cerrada (obligatoria con cuenta personal — actualmente *In review*):**
    - Ve a **Pruebas > Prueba cerrada > Crear pista**, sube `app-release.aab` firmado y agrega una lista de correos de al menos **12 testers**.
-   - Envía la versión a revisión, comparte el enlace de opt-in con tus testers y asegúrate de que al menos 12 permanezcan inscritos durante **14 días continuos**.
-5. **Producción:** cumplidos los 14 días, ve a **Producción > Crear nueva versión**, sube el `.aab` (incrementando `+buildNumber` en `pubspec.yaml` si haces cambios), selecciona países y envía a revisión final.
+   - **Nota importante:** Google **no** envía correos automáticos a los testers al aprobar la versión. Apenas pase de *In review* a disponible, entra a **Closed testing → Manage track → Testers**, copia el enlace de **Join on Android / Join on the web** y compártelo con ellos.
+   - Los 14 días continuos cuentan desde que al menos **12 testers aceptan el opt-in** (y conviene que también instalen y abran la app).
+5. **Producción:** cumplidos los 14 días, solicita acceso a Producción, sube el `.aab` (incrementando `+buildNumber` en `pubspec.yaml` si haces cambios), selecciona países y envía a revisión final.

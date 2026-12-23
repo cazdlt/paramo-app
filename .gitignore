@@ -47,3 +47,6 @@ release.keystore
 
 # Cloudflare Wrangler
 .wrangler/
+
+# Local release bundle symlink
+store_assets/*.aab

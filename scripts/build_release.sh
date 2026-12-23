@@ -27,6 +27,7 @@ done
 
 KEY_PROPS="android/key.properties"
 AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
+AAB_SYMLINK="store_assets/app-release.aab"
 APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
 
 if [[ ! -f "$KEY_PROPS" ]]; then
@@ -68,6 +69,9 @@ if grep -q "CN=Android Debug" <<< "$CERT_INFO"; then
     exit 1
 fi
 
+mkdir -p "$(dirname "$AAB_SYMLINK")"
+ln -sfn "../$AAB_PATH" "$AAB_SYMLINK"
+
 SIGNER="$(grep -m 1 "^Owner:" <<< "$CERT_INFO" | sed 's/^Owner:[[:space:]]*//' || true)"
 AAB_SIZE="$(du -h "$AAB_PATH" | awk '{print $1}')"
 
@@ -95,6 +99,7 @@ echo "Release build ready:"
 echo "  Version: $VERSION"
 echo "  Signer:  ${SIGNER:-verified}"
 echo "  AAB:     $ROOT_DIR/$AAB_PATH ($AAB_SIZE)"
+echo "  Link:    $ROOT_DIR/$AAB_SYMLINK"
 if [[ "$BUILD_APK" == true ]]; then
     echo "  APK:     $ROOT_DIR/$APK_PATH ($APK_SIZE)"
     echo ""
