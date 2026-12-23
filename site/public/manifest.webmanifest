@@ -1,0 +1,21 @@
+{
+  "name": "Páramo",
+  "short_name": "Páramo",
+  "description": "Bienestar digital local para Android: respira antes de abrir tus apps.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#EEF1EC",
+  "theme_color": "#15201B",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -3,66 +3,369 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Páramo — Bem-estar digital local</title>
-  <meta name="description" content="O Páramo convida você a fazer uma breve pausa antes de abrir os apps que escolhe monitorar, com limites de tempo por sessão e processamento 100% local.">
-  <link rel="icon" href="/assets/icon.png">
+  <title>Páramo — Respire antes de abrir seus apps | Bem-estar digital local</title>
+  <meta name="description" content="O Páramo adiciona uma pausa de respiração de 1 a 30 segundos e limites de sessão antes de abrir seus apps. Bem-estar digital para Android 100% offline, sem anúncios e sem permissão INTERNET.">
+  <meta name="theme-color" content="#EEF1EC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101714" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://paramo.kolibrika.com/pt/">
+  <link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/">
+  <link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/en/">
+  <link rel="alternate" hreflang="pt-BR" href="https://paramo.kolibrika.com/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://paramo.kolibrika.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Páramo">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="es_CO">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Páramo — Respire antes de abrir seus apps">
+  <meta property="og:description" content="Pausa de respiração consciente e limites por sessão para Android. 100% offline, sem contas, sem rastreadores e sem anúncios.">
+  <meta property="og:url" content="https://paramo.kolibrika.com/pt/">
+  <meta property="og:image" content="https://paramo.kolibrika.com/assets/feature-en.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="500">
+  <meta property="og:image:alt" content="Páramo: respire antes de abrir seus apps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Páramo — Respire antes de abrir seus apps">
+  <meta name="twitter:description" content="Bem-estar digital para Android: pausa breve, limites de sessão e privacidade 100% local.">
+  <meta name="twitter:image" content="https://paramo.kolibrika.com/assets/feature-en.png">
+  <link rel="icon" href="/assets/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Páramo",
+        "alternateName": "Páramo: Tempo de tela",
+        "identifier": "com.kolibrika.paramo",
+        "operatingSystem": "Android 7.0+",
+        "applicationCategory": "LifestyleApplication",
+        "inLanguage": ["pt-BR", "es", "en"],
+        "url": "https://paramo.kolibrika.com/pt/",
+        "downloadUrl": "https://play.google.com/store/apps/details?id=com.kolibrika.paramo",
+        "image": "https://paramo.kolibrika.com/assets/icon.png",
+        "description": "App de bem-estar digital para Android com pausas de respiração de 1 a 30 segundos e limites de sessão configuráveis. 100% offline e sem permissão INTERNET.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        },
+        "author": {
+          "@type": "Organization",
+          "name": "ZDLT Labs",
+          "email": "zdlt.kolibrika@gmail.com"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "O Páramo é gratuito?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim. O Páramo é totalmente gratuito, sem anúncios, sem assinaturas e sem compras no app."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O que significa teste fechado (Closed testing) no Google Play?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O Páramo está em teste fechado no Google Play com testadores inscritos enquanto concluímos os requisitos para o lançamento público."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Qual a diferença para um bloqueador rígido?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Em vez de travas rígidas, o Páramo adiciona uma breve pausa de respiração para você decidir com intenção se fecha o app ou escolhe um limite de sessão."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Consome muita bateria ou memória?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. O monitoramento roda em um processo nativo isolado (:monitor) com varredura adaptativa: 250 ms em espera, 500 ms com tela bloqueada e 1000 ms durante uma sessão ativa."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Onde meus dados ficam salvos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Apenas no seu dispositivo. A versão de produção não solicita a permissão INTERNET e desativa o backup automático na nuvem (android:allowBackup=\"false\")."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="brand" href="/pt"><img src="/assets/icon.png" alt="Páramo"><span>Páramo</span></a>
-      <nav aria-label="Idioma">
-        <a href="/">ES</a>
-        <a href="/en">EN</a>
-        <a href="/pt" class="active">PT</a>
-      </nav>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="hero-top">
-          <img class="hero-icon" src="/assets/icon.png" alt="Ícone do Páramo">
-          <div>
-            <h1>Páramo</h1>
-            <p class="meta">Por ZDLT Labs &middot; Android &middot; 100% local e sem anúncios</p>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/pt/">
+        <img src="/assets/icon-192.png" alt="Logo do Páramo" width="30" height="30">
+        <span>Páramo</span>
+      </a>
+      <div class="header-nav">
+        <nav class="nav-links" aria-label="Navegação principal">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#privacidade">Privacidade</a>
+          <a href="#faq">Dúvidas</a>
+        </nav>
+        <nav class="lang-switch" aria-label="Idioma">
+          <a href="/">ES</a>
+          <a href="/en/">EN</a>
+          <a href="/pt/" class="active" aria-current="page">PT</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Respire antes de abrir seus apps.</h1>
+          <p class="hero-lead">O Páramo interrompe o hábito automático de abrir redes e distrações com uma pausa tranquila e limites simples de sessão. Tudo fica no seu celular: sem contas, sem nuvem e sem anúncios.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.kolibrika.paramo" rel="noopener">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3A1.4 1.4 0 0 0 3 3.5v17a1.4 1.4 0 0 0 .6 1.2l.1.1 9.6-9.6v-.4L3.7 2.2l-.1.1Zm12.8 13-3.2-3.2v-.2l3.2-3.2.1.1 3.8 2.2c1.1.6 1.1 1.6 0 2.2l-3.8 2.1h-.1Zm-.1.1L13.1 12 3.7 21.4c.4.4 1 .4 1.7 0l10.9-6Zm0-6.8-10.9-6C4.7 2.2 4.1 2.2 3.7 2.6L13.1 12l3.2-3.4Z"/></svg>
+              Ver no Google Play
+            </a>
+            <a class="btn btn-secondary" href="#pausa">Testar a pausa</a>
+          </div>
+          <p class="cta-note"><strong>Teste fechado (Closed testing)</strong> no Android 7.0+ &middot; Gratuito pela ZDLT Labs.</p>
+          <ul class="hero-facts" aria-label="Princípios do Páramo">
+            <li><span class="dot-ochre" aria-hidden="true"></span>Sem permissão <code>INTERNET</code></li>
+            <li><span class="dot-ochre" aria-hidden="true"></span>Pausa de 1 a 30 s</li>
+            <li><span class="dot-ochre" aria-hidden="true"></span>Sessões de 2 a 30 min</li>
+          </ul>
+        </div>
+        <div class="hero-art">
+          <div class="art-halo" aria-hidden="true"></div>
+          <div class="art-frame">
+            <img src="/assets/frailejon.webp" alt="Ilustração em aquarela de um frailejón dos Andes sob o sol" width="960" height="960" fetchpriority="high">
           </div>
         </div>
-        <p class="lead">Faça uma breve pausa e respire antes de abrir os aplicativos que você escolhe monitorar. Defina quanto tempo deseja usá-los e mantenha o foco sem contas, servidores ou rastreadores.</p>
-        <div class="pill-row">
-          <span class="btn disabled" aria-disabled="true">Em breve no Google Play</span>
-          <a class="btn secondary" href="/privacy/pt">Política de Privacidade</a>
-        </div>
-        <img class="feature-banner" src="/assets/feature-en.png" alt="Banner do Páramo: bem-estar digital local">
-      </section>
-
-      <section class="grid" aria-label="Recursos">
-        <article class="card">
-          <h3>Pausa consciente</h3>
-          <p>Tela serena com halo de respiração de 1 a 30 segundos antes de abrir qualquer app monitorado.</p>
-        </article>
-        <article class="card">
-          <h3>Limites por sessão</h3>
-          <p>Escolha até 3 durações rápidas (2 a 30 min). Quando o tempo acaba, você recebe um lembrete.</p>
-        </article>
-        <article class="card">
-          <h3>100% local e privado</h3>
-          <p>A versão de produção nem sequer solicita a permissão <code>INTERNET</code>. Sem nuvem ou análise de dados.</p>
-        </article>
-        <article class="card">
-          <h3>Leve em segundo plano</h3>
-          <p>O monitor roda em um processo nativo isolado (<code>:monitor</code>) com baixo consumo de RAM e bateria.</p>
-        </article>
-      </section>
-
-      <h2>Privacidade e transparência</h2>
-      <p>Sua lista de apps, configurações e estatísticas ficam apenas no seu dispositivo, com backup automático em nuvem desativado (<code>android:allowBackup="false"</code>). Consulte a <a class="link" href="/privacy/pt">Política de Privacidade</a>.</p>
-      <div class="pill-row">
-        <a class="btn secondary" href="/privacy">ES</a>
-        <a class="btn secondary" href="/privacy/en">EN</a>
-        <a class="btn secondary" href="/privacy/pt">PT</a>
       </div>
-    </main>
-    <footer>ZDLT Labs &middot; <code>com.kolibrika.paramo</code> &middot; <a href="mailto:zdlt.kolibrika@gmail.com">zdlt.kolibrika@gmail.com</a></footer>
-  </div>
+    </section>
+
+    <section class="band-spruce" id="pausa">
+      <div class="container demo-layout">
+        <div>
+          <h2 class="section-heading">Cinco segundos de silêncio quebram o impulso.</h2>
+          <p class="section-lead">Ao abrir um app monitorado, o Páramo exibe uma tela tranquila antes de liberar o acesso. Volte ao que estava fazendo ou escolha um limite de tempo.</p>
+          <ul class="demo-points">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span>Duração ajustável entre 1 e 30 segundos (5 s por padrão), com mensagem e cor de fundo personalizáveis.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+              <span>Até 3 opções rápidas de sessão (2, 5, 10, 15, 20 ou 30 min) com contagem regressiva nas notificações.</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>
+              <span>Ao alternar entre apps durante uma sessão ativa, um aviso discreto mostra o tempo restante.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="demo-device"
+          data-breath-demo
+          data-state="idle"
+          data-label-start="Testar pausa de 5 s"
+          data-label-reset="Repetir pausa"
+          data-label-stay="Seguir presente"
+          data-prompt-idle="Reserve um momento para respirar e estar presente."
+          data-prompt-inhale="Inspire devagar…"
+          data-prompt-exhale="Expire com calma…"
+          data-prompt-done="Escolha como continuar"
+          data-status-closed="Você escolheu seguir presente e fechar o app."
+          data-status-session="Sessão consciente iniciada: {min} min.">
+          <p class="breath-app-label">Prévia interativa &middot; Antes de abrir o Instagram</p>
+          <div class="breath-ring-wrap">
+            <svg class="breath-svg" viewBox="0 0 152 152" aria-hidden="true">
+              <circle class="breath-track" cx="76" cy="76" r="66"></circle>
+              <circle class="breath-progress" cx="76" cy="76" r="66" data-breath-ring></circle>
+            </svg>
+            <span class="breath-count" data-breath-count>5</span>
+          </div>
+          <p class="breath-prompt" data-breath-prompt>Reserve um momento para respirar e estar presente.</p>
+          <button type="button" class="breath-btn" data-breath-trigger>Testar pausa de 5 s</button>
+          <div class="breath-choices" data-breath-choices hidden>
+            <p class="breath-choices-label">Quanto tempo você precisa?</p>
+            <div class="session-pills">
+              <button type="button" data-session-min="2">2 min</button>
+              <button type="button" data-session-min="5">5 min</button>
+              <button type="button" data-session-min="10">10 min</button>
+            </div>
+          </div>
+          <p class="breath-status" data-breath-status role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="como-funciona">
+      <div class="container">
+        <h2 class="section-heading">Sem bloqueios rígidos. Apenas intenção.</h2>
+        <p class="section-lead">Feito para o dia a dia, sem painéis barulhentos nem culpa.</p>
+        <ol class="steps-list">
+          <li>
+            <span class="step-mark">Passo 1</span>
+            <h3>Escolha seus apps</h3>
+            <p>Selecione apenas os aplicativos em que deseja pausar a partir de uma lista local.</p>
+          </li>
+          <li>
+            <span class="step-mark">Passo 2</span>
+            <h3>Respire ao abrir</h3>
+            <p>Uma tela calma conta de 1 a 30 segundos. Feche o app se foi apenas impulso.</p>
+          </li>
+          <li>
+            <span class="step-mark">Passo 3</span>
+            <h3>Defina um limite</h3>
+            <p>Se decidir continuar, escolha uma duração rápida. Quando acabar, o Páramo lembra você de pausar.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="capturas">
+      <div class="container">
+        <h2 class="section-heading">Telas reais no Android.</h2>
+        <p class="section-lead">Tipografia Plus Jakarta Sans, tema claro e escuro, em português (Brasil), inglês e espanhol.</p>
+        <div class="screens-grid">
+          <figure class="screen-item">
+            <div class="screen-frame">
+              <img src="/assets/screen-home.webp" alt="Tela inicial do Páramo mostrando monitoramento ativo e apps selecionados" width="640" height="1280" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Início tranquilo</strong>
+              Status do monitoramento, resumo do dia e apps selecionados em um relance.
+            </figcaption>
+          </figure>
+          <figure class="screen-item offset">
+            <div class="screen-frame">
+              <img src="/assets/screen-breathing.webp" alt="Tela de pausa de respiração do Páramo com opções de 2, 5 e 10 minutos" width="640" height="1280" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Escolha consciente</strong>
+              Após respirar, siga presente ou inicie uma sessão com tempo definido.
+            </figcaption>
+          </figure>
+          <figure class="screen-item">
+            <div class="screen-frame">
+              <img src="/assets/screen-stats.webp" alt="Estatísticas locais do Páramo com aberturas evitadas e horários de pico" width="640" height="1280" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Estatísticas locais</strong>
+              Aberturas evitadas, tempo consciente e horários de pico salvos só no aparelho.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="privacidade">
+      <div class="container privacy-grid">
+        <div>
+          <h2 class="section-heading">Privacidade verificável no manifesto.</h2>
+          <p class="section-lead">A versão de produção não solicita a permissão <code>INTERNET</code>. Sem acesso à rede, seu histórico não pode sair do celular.</p>
+          <div class="cta-row">
+            <a class="btn btn-secondary" href="/privacy/pt/">Ler Política de Privacidade</a>
+          </div>
+        </div>
+        <table class="ledger" aria-label="Resumo de permissões e armazenamento local">
+          <tbody>
+            <tr>
+              <th>Permissão <code>INTERNET</code></th>
+              <td><span class="badge-no">Não solicitada</span> Em produção não há acesso à rede nem SDKs de análise.</td>
+            </tr>
+            <tr>
+              <th><code>AccessibilityService</code></th>
+              <td><span class="badge-no">Não usado</span> Detecta o app ativo localmente com <code>UsageStatsManager</code>.</td>
+            </tr>
+            <tr>
+              <th><code>QUERY_ALL_PACKAGES</code></th>
+              <td><span class="badge-no">Não usado</span> Usa <code>&lt;queries&gt;</code> limitado a apps iniciáveis.</td>
+            </tr>
+            <tr>
+              <th>Backup na nuvem</th>
+              <td><span class="badge-no">Desativado</span> <code>android:allowBackup="false"</code> mantém tudo no dispositivo.</td>
+            </tr>
+            <tr>
+              <th>Processo de monitoramento</th>
+              <td><span class="badge-local">Isolado</span> Roda em <code>:monitor</code> com varredura adaptativa (250 ms / 500 ms / 1000 ms).</td>
+            </tr>
+            <tr>
+              <th>Banco de estatísticas</th>
+              <td><span class="badge-local">SQLite local</span> <code>mindful_stats.db</code> no aparelho, limpável em Configurações.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="faq">
+      <div class="container-narrow">
+        <h2 class="section-heading">Perguntas frequentes</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>O Páramo é gratuito?</summary>
+            <p>Sim. O Páramo é totalmente gratuito, sem anúncios, sem assinaturas e sem compras no aplicativo.</p>
+          </details>
+          <details>
+            <summary>O que significa teste fechado (Closed testing)?</summary>
+            <p>O app está publicado na faixa de teste fechado do Google Play com testadores inscritos enquanto concluímos os requisitos para o lançamento público. Veja a ficha no Google Play ou escreva para <a class="inline-link" href="mailto:zdlt.kolibrika@gmail.com">zdlt.kolibrika@gmail.com</a>.</p>
+          </details>
+          <details>
+            <summary>Qual a diferença para um bloqueador tradicional?</summary>
+            <p>Bloqueios rígidos criam atrito e costumam ser desinstalados. O Páramo adiciona uma breve pausa de respiração antes de abrir o app para você decidir com calma se fecha ou define um tempo limite.</p>
+          </details>
+          <details>
+            <summary>Consome muita bateria ou memória RAM?</summary>
+            <p>Não. A interface principal se fecha por completo e o monitoramento leve permanece em um processo nativo isolado (<code>:monitor</code>) com varredura adaptativa que reduz quando a tela está bloqueada.</p>
+          </details>
+          <details>
+            <summary>Quais permissões ele usa e por quê?</summary>
+            <p>Acesso de uso (obrigatório) detecta quando um app selecionado é aberto; Sobrepor a outros apps (obrigatório) exibe a tela de pausa e o lembrete flutuante; Notificações e Alarmes exatos (opcionais) mostram a contagem regressiva e disparam o aviso ao fim da sessão.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="container final-cta-inner">
+        <div>
+          <h2>Recupere um segundo antes de cada toque.</h2>
+          <p>Disponível em teste fechado para Android 7.0 ou superior. Sem contas, sem anúncios e 100% local.</p>
+        </div>
+        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.kolibrika.paramo" rel="noopener">Abrir no Google Play</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>ZDLT Labs &middot; <code>com.kolibrika.paramo</code> &middot; <a class="inline-link" href="mailto:zdlt.kolibrika@gmail.com">zdlt.kolibrika@gmail.com</a></span>
+      <div class="footer-links">
+        <a href="/privacy/">Privacidad (ES)</a>
+        <a href="/privacy/en/">Privacy (EN)</a>
+        <a href="/privacy/pt/">Privacidade (PT)</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
