@@ -34,8 +34,11 @@ class MainActivity : FlutterActivity() {
                     try {
                         val config = MonitorConfig.fromFlutterPrefs(this).copy(isMonitoring = true)
                         MonitorConfig.save(this, config)
-                        sendServiceAction(AppMonitorService.ACTION_START_MONITORING)
-                        result.success(true)
+                        if (sendServiceAction(AppMonitorService.ACTION_START_MONITORING)) {
+                            result.success(true)
+                        } else {
+                            result.error("SERVICE_ERROR", "Failed to start monitoring service", null)
+                        }
                     } catch (e: Exception) {
                         result.error("SERVICE_ERROR", e.message, null)
                     }
@@ -45,8 +48,11 @@ class MainActivity : FlutterActivity() {
                     try {
                         val config = MonitorConfig.fromFlutterPrefs(this).copy(isMonitoring = false)
                         MonitorConfig.save(this, config)
-                        stopMonitoringService()
-                        result.success(true)
+                        if (stopMonitoringService()) {
+                            result.success(true)
+                        } else {
+                            result.error("SERVICE_ERROR", "Failed to stop monitoring service", null)
+                        }
                     } catch (e: Exception) {
                         result.error("SERVICE_ERROR", e.message, null)
                     }
@@ -56,10 +62,11 @@ class MainActivity : FlutterActivity() {
                     try {
                         val config = MonitorConfig.fromFlutterPrefs(this)
                         MonitorConfig.save(this, config)
-                        if (config.isMonitoring) {
-                            sendServiceAction(AppMonitorService.ACTION_RELOAD_CONFIG)
+                        if (config.isMonitoring && !sendServiceAction(AppMonitorService.ACTION_RELOAD_CONFIG)) {
+                            result.error("CONFIG_ERROR", "Failed to reload monitoring service config", null)
+                        } else {
+                            result.success(true)
                         }
-                        result.success(true)
                     } catch (e: Exception) {
                         result.error("CONFIG_ERROR", e.message, null)
                     }
@@ -203,29 +210,33 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun sendServiceAction(actionName: String) {
+    private fun sendServiceAction(actionName: String): Boolean {
         val intent = Intent(this, AppMonitorService::class.java).apply {
             action = actionName
         }
-        try {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
             } else {
                 startService(intent)
             }
+            true
         } catch (e: Exception) {
             Log.e("MainActivity", "Failed to send service action $actionName: ${e.message}")
+            false
         }
     }
 
-    private fun stopMonitoringService() {
+    private fun stopMonitoringService(): Boolean {
         val intent = Intent(this, AppMonitorService::class.java).apply {
             action = AppMonitorService.ACTION_STOP_MONITORING
         }
-        try {
+        return try {
             startService(intent)
+            true
         } catch (e: Exception) {
             Log.e("MainActivity", "Failed to stop monitoring service: ${e.message}")
+            false
         }
     }
 

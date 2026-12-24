@@ -26,5 +26,6 @@ Roadmap and ideas after `v1.0.0` (currently in Google Play Closed testing).
 
 ## Maintenance / DX
 
-- Add targeted unit tests for `MonitorConfig` serialization and `AppSelectionScreen` search ranking.
+- Unit tests are in place under `test/` (Flutter) and `android/app/src/test/` (Kotlin), verified via GitHub Actions CI.
+- Expand coverage as new pause types and per-app overrides are added.
 - Update `store_assets/screenshots/` after onboarding and UI refinements stabilize.

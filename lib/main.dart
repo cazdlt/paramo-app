@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/intro_screen.dart';
@@ -9,9 +7,9 @@ import 'screens/app_selection_screen.dart';
 import 'screens/onboarding_done_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/app_monitor_service.dart';
+import 'services/settings_repository.dart';
 import 'theme/app_theme.dart';
-
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+import 'widgets/smooth_switcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +26,6 @@ class MindfulTimeApp extends StatelessWidget {
       valueListenable: ThemeController.instance,
       builder: (context, themeMode, _) {
         return MaterialApp(
-          navigatorKey: navigatorKey,
           onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
           localizationsDelegates: const [
             ...AppLocalizations.localizationsDelegates,
@@ -73,17 +70,11 @@ class _InitialScreenState extends State<InitialScreen> {
 
     final usageAccessGranted = await AppMonitorService.isUsageAccessGranted();
     final overlayGranted = await Permission.systemAlertWindow.isGranted;
-    final prefs = await SharedPreferences.getInstance();
-    var hasSeenIntro = prefs.getBool('has_seen_intro') ?? false;
-    if (!hasSeenIntro) {
-      final appsJson = prefs.getString('selected_apps');
-      if (appsJson != null) {
-        final decoded = json.decode(appsJson);
-        if (decoded is List && decoded.isNotEmpty) {
-          hasSeenIntro = true;
-          await prefs.setBool('has_seen_intro', true);
-        }
-      }
+    final settings = await SettingsRepository.load();
+    var hasSeenIntro = settings.hasSeenIntro;
+    if (!hasSeenIntro && settings.selectedApps.isNotEmpty) {
+      hasSeenIntro = true;
+      await SettingsRepository.setHasSeenIntro(true);
     }
 
     if (!mounted) return;
@@ -177,21 +168,6 @@ class _InitialScreenState extends State<InitialScreen> {
       screen = const HomeScreen(key: ValueKey('home'));
     }
 
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        final offset = Tween<Offset>(
-          begin: const Offset(0.04, 0),
-          end: Offset.zero,
-        ).animate(animation);
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(position: offset, child: child),
-        );
-      },
-      child: screen,
-    );
+    return SmoothSwitcher(child: screen);
   }
 }

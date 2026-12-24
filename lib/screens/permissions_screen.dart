@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/smooth_switcher.dart';
 
 enum _PermissionStep { usageAccess, overlay }
 
@@ -279,23 +280,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       ),
                       const SizedBox(height: 28),
                       Expanded(
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (child, animation) {
-                            final offset = Tween<Offset>(
-                              begin: const Offset(0.04, 0),
-                              end: Offset.zero,
-                            ).animate(animation);
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: offset,
-                                child: child,
-                              ),
-                            );
-                          },
+                        child: SmoothSwitcher(
                           child: _showingStep1Success
                               ? _StepSuccessView(
                                   key: const ValueKey('step1_success'),

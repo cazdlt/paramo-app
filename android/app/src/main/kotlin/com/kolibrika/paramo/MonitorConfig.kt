@@ -30,45 +30,155 @@ data class MonitorConfig(
         const val DEFAULT_BACKGROUND_COLOR = 0xFF1E2E27.toInt()
         val DEFAULT_TIME_LIMIT_OPTIONS = listOf(2, 5, 10)
 
+        fun toJsonString(config: MonitorConfig): String {
+            val json = JSONObject().apply {
+                put("selectedApps", JSONArray(config.selectedApps.toList()))
+                put("appNames", JSONObject(config.appNames))
+                put("delaySeconds", config.delaySeconds.coerceIn(1, 30))
+                put("mindfulMessage", config.mindfulMessage)
+                put("backgroundColor", config.backgroundColor)
+                put("timeLimitOptions", JSONArray(config.timeLimitOptions))
+                put("timeExpiredMessage", config.timeExpiredMessage)
+                put("isMonitoring", config.isMonitoring)
+                put("pauseTimerOnLeave", config.pauseTimerOnLeave)
+            }
+            return json.toString()
+        }
+
+        fun fromJsonString(
+            jsonString: String,
+            defaultMindfulMessage: String = DEFAULT_MINDFUL_MESSAGE,
+            defaultTimeExpiredMessage: String = DEFAULT_TIME_EXPIRED_MESSAGE
+        ): MonitorConfig {
+            return fromJsonStringOrNull(
+                jsonString = jsonString,
+                defaultMindfulMessage = defaultMindfulMessage,
+                defaultTimeExpiredMessage = defaultTimeExpiredMessage
+            ) ?: MonitorConfig(
+                mindfulMessage = defaultMindfulMessage,
+                timeExpiredMessage = defaultTimeExpiredMessage
+            )
+        }
+
+        fun fromJsonStringOrNull(
+            jsonString: String,
+            defaultMindfulMessage: String = DEFAULT_MINDFUL_MESSAGE,
+            defaultTimeExpiredMessage: String = DEFAULT_TIME_EXPIRED_MESSAGE
+        ): MonitorConfig? {
+            if (jsonString.isBlank()) {
+                return null
+            }
+            return try {
+                val json = JSONObject(jsonString)
+
+                val selectedApps = mutableSetOf<String>()
+                val appsArray = json.optJSONArray("selectedApps")
+                if (appsArray != null) {
+                    for (i in 0 until appsArray.length()) {
+                        val pkg = appsArray.optString(i, "")
+                        if (pkg.isNotEmpty()) {
+                            selectedApps.add(pkg)
+                        }
+                    }
+                }
+
+                val appNames = mutableMapOf<String, String>()
+                val namesObj = json.optJSONObject("appNames")
+                if (namesObj != null) {
+                    val keys = namesObj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        appNames[key] = namesObj.optString(key, "")
+                    }
+                }
+
+                val timeLimitOptions = mutableListOf<Int>()
+                val optionsArray = json.optJSONArray("timeLimitOptions")
+                if (optionsArray != null) {
+                    for (i in 0 until optionsArray.length()) {
+                        timeLimitOptions.add(optionsArray.optInt(i, 5))
+                    }
+                }
+
+                MonitorConfig(
+                    selectedApps = selectedApps,
+                    appNames = appNames,
+                    delaySeconds = json.optInt("delaySeconds", 5).coerceIn(1, 30),
+                    mindfulMessage = resolveMessage(
+                        value = json.optString("mindfulMessage", ""),
+                        defaultConstant = DEFAULT_MINDFUL_MESSAGE,
+                        localizedDefault = defaultMindfulMessage
+                    ),
+                    backgroundColor = json.optInt("backgroundColor", DEFAULT_BACKGROUND_COLOR),
+                    timeLimitOptions = if (timeLimitOptions.isNotEmpty()) {
+                        timeLimitOptions
+                    } else {
+                        DEFAULT_TIME_LIMIT_OPTIONS
+                    },
+                    timeExpiredMessage = resolveMessage(
+                        value = json.optString("timeExpiredMessage", ""),
+                        defaultConstant = DEFAULT_TIME_EXPIRED_MESSAGE,
+                        localizedDefault = defaultTimeExpiredMessage
+                    ),
+                    isMonitoring = json.optBoolean("isMonitoring", false),
+                    pauseTimerOnLeave = json.optBoolean("pauseTimerOnLeave", false)
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        fun resolveMessage(
+            value: String?,
+            defaultConstant: String,
+            localizedDefault: String
+        ): String {
+            return if (value.isNullOrBlank() || value == defaultConstant) {
+                localizedDefault
+            } else {
+                value
+            }
+        }
+
+        private fun normalizeMessageForStorage(
+            value: String,
+            defaultConstant: String,
+            localizedDefault: String
+        ): String {
+            return if (value.isBlank() || value == defaultConstant || value == localizedDefault) {
+                ""
+            } else {
+                value
+            }
+        }
+
         fun save(context: Context, config: MonitorConfig) {
             try {
-                val json = JSONObject().apply {
-                    put("selectedApps", JSONArray(config.selectedApps.toList()))
-                    put("appNames", JSONObject(config.appNames))
-                    put("delaySeconds", config.delaySeconds)
-                    put("mindfulMessage", config.mindfulMessage)
-                    put("backgroundColor", config.backgroundColor)
-                    put("timeLimitOptions", JSONArray(config.timeLimitOptions))
-                    put("timeExpiredMessage", config.timeExpiredMessage)
-                    put("isMonitoring", config.isMonitoring)
-                    put("pauseTimerOnLeave", config.pauseTimerOnLeave)
-                }
+                val localizedMindful = context.getString(R.string.default_mindful_message)
+                val localizedExpired = context.getString(R.string.default_time_expired_message)
+                val storageConfig = config.copy(
+                    mindfulMessage = normalizeMessageForStorage(
+                        config.mindfulMessage,
+                        DEFAULT_MINDFUL_MESSAGE,
+                        localizedMindful
+                    ),
+                    timeExpiredMessage = normalizeMessageForStorage(
+                        config.timeExpiredMessage,
+                        DEFAULT_TIME_EXPIRED_MESSAGE,
+                        localizedExpired
+                    )
+                )
+                val serialized = toJsonString(storageConfig)
 
                 val tmpFile = File(context.filesDir, CONFIG_TMP_FILE_NAME)
                 val targetFile = File(context.filesDir, CONFIG_FILE_NAME)
-                tmpFile.writeText(json.toString(), Charsets.UTF_8)
+                tmpFile.writeText(serialized, Charsets.UTF_8)
                 if (!tmpFile.renameTo(targetFile)) {
-                    targetFile.writeText(json.toString(), Charsets.UTF_8)
+                    targetFile.writeText(serialized, Charsets.UTF_8)
                     tmpFile.delete()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save monitor config: ${e.message}")
-            }
-        }
-
-        private fun resolveMindfulMessage(context: Context, value: String?): String {
-            return if (value.isNullOrEmpty() || value == DEFAULT_MINDFUL_MESSAGE) {
-                context.getString(R.string.default_mindful_message)
-            } else {
-                value
-            }
-        }
-
-        private fun resolveTimeExpiredMessage(context: Context, value: String?): String {
-            return if (value.isNullOrEmpty() || value == DEFAULT_TIME_EXPIRED_MESSAGE) {
-                context.getString(R.string.default_time_expired_message)
-            } else {
-                value
             }
         }
 
@@ -77,58 +187,14 @@ data class MonitorConfig(
             if (file.exists()) {
                 try {
                     val content = file.readText(Charsets.UTF_8)
-                    val json = JSONObject(content)
-
-                    val selectedApps = mutableSetOf<String>()
-                    val appsArray = json.optJSONArray("selectedApps")
-                    if (appsArray != null) {
-                        for (i in 0 until appsArray.length()) {
-                            val pkg = appsArray.optString(i, "")
-                            if (pkg.isNotEmpty()) {
-                                selectedApps.add(pkg)
-                            }
-                        }
-                    }
-
-                    val appNames = mutableMapOf<String, String>()
-                    val namesObj = json.optJSONObject("appNames")
-                    if (namesObj != null) {
-                        val keys = namesObj.keys()
-                        while (keys.hasNext()) {
-                            val key = keys.next()
-                            appNames[key] = namesObj.optString(key, "")
-                        }
-                    }
-
-                    val timeLimitOptions = mutableListOf<Int>()
-                    val optionsArray = json.optJSONArray("timeLimitOptions")
-                    if (optionsArray != null) {
-                        for (i in 0 until optionsArray.length()) {
-                            timeLimitOptions.add(optionsArray.optInt(i, 5))
-                        }
-                    }
-
-                    return MonitorConfig(
-                        selectedApps = selectedApps,
-                        appNames = appNames,
-                        delaySeconds = json.optInt("delaySeconds", 5).coerceIn(1, 30),
-                        mindfulMessage = resolveMindfulMessage(
-                            context,
-                            json.optString("mindfulMessage", "")
-                        ),
-                        backgroundColor = json.optInt("backgroundColor", DEFAULT_BACKGROUND_COLOR),
-                        timeLimitOptions = if (timeLimitOptions.isNotEmpty()) {
-                            timeLimitOptions
-                        } else {
-                            DEFAULT_TIME_LIMIT_OPTIONS
-                        },
-                        timeExpiredMessage = resolveTimeExpiredMessage(
-                            context,
-                            json.optString("timeExpiredMessage", "")
-                        ),
-                        isMonitoring = json.optBoolean("isMonitoring", false),
-                        pauseTimerOnLeave = json.optBoolean("pauseTimerOnLeave", false)
+                    val parsed = fromJsonStringOrNull(
+                        jsonString = content,
+                        defaultMindfulMessage = context.getString(R.string.default_mindful_message),
+                        defaultTimeExpiredMessage = context.getString(R.string.default_time_expired_message)
                     )
+                    if (parsed != null) {
+                        return parsed
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to load monitor config JSON: ${e.message}")
                 }
@@ -145,9 +211,10 @@ data class MonitorConfig(
                 val selectedApps = parseStringArray(prefs.getString("flutter.selected_apps", null)).toSet()
                 val appNames = parseStringMap(prefs.getString("flutter.app_names", null))
                 val delaySeconds = prefs.getLong("flutter.delay_seconds", 5L).toInt().coerceIn(1, 30)
-                val mindfulMessage = resolveMindfulMessage(
-                    context,
-                    prefs.getString("flutter.mindful_message", null)
+                val mindfulMessage = resolveMessage(
+                    value = prefs.getString("flutter.mindful_message", null),
+                    defaultConstant = DEFAULT_MINDFUL_MESSAGE,
+                    localizedDefault = context.getString(R.string.default_mindful_message)
                 )
                 val backgroundColor = prefs.getLong(
                     "flutter.background_color",
@@ -155,9 +222,10 @@ data class MonitorConfig(
                 ).toInt()
                 val timeLimitOptions = parseIntArray(prefs.getString("flutter.time_limit_options", null))
                     .ifEmpty { DEFAULT_TIME_LIMIT_OPTIONS }
-                val timeExpiredMessage = resolveTimeExpiredMessage(
-                    context,
-                    prefs.getString("flutter.time_expired_message", null)
+                val timeExpiredMessage = resolveMessage(
+                    value = prefs.getString("flutter.time_expired_message", null),
+                    defaultConstant = DEFAULT_TIME_EXPIRED_MESSAGE,
+                    localizedDefault = context.getString(R.string.default_time_expired_message)
                 )
                 val isMonitoring = prefs.getBoolean("flutter.is_monitoring", false)
                 val pauseTimerOnLeave = prefs.getBoolean("flutter.pause_timer_on_leave", false)

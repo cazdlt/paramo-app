@@ -1,12 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../models/stats_models.dart';
 import '../services/app_monitor_service.dart';
+import '../services/settings_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_icon_badge.dart';
+import '../widgets/section_header.dart';
 import 'app_selection_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -67,8 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _dismissOptionalBanner() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('optional_permissions_banner_dismissed', true);
+    await SettingsRepository.setOptionalBannerDismissed(true);
     if (!mounted) return;
     setState(() => _optionalBannerDismissed = true);
   }
@@ -92,47 +91,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _loadSettings() async {
     setState(() => _isLoading = true);
 
-    final prefs = await SharedPreferences.getInstance();
-
-    final appsJson = prefs.getString('selected_apps');
-    final apps = appsJson != null
-        ? List<String>.from(json.decode(appsJson))
-        : <String>[];
-
-    final appNamesJson = prefs.getString('app_names');
-    final appNames = appNamesJson != null
-        ? Map<String, String>.from(json.decode(appNamesJson))
-        : <String, String>{};
-
-    final delay = prefs.getInt('delay_seconds') ?? 5;
-    final message = prefs.getString('mindful_message');
-    final backgroundColorValue =
-        prefs.getInt('background_color') ??
-        AppTheme.defaultPauseColor.toARGB32();
-    final timeLimitOptionsJson = prefs.getString('time_limit_options');
-    final timeLimitOptions = timeLimitOptionsJson != null
-        ? List<int>.from(json.decode(timeLimitOptionsJson))
-        : [2, 5, 10];
-    final timeExpiredMessage = prefs.getString('time_expired_message');
-    final pauseTimerOnLeave = prefs.getBool('pause_timer_on_leave') ?? false;
-    final monitoring = prefs.getBool('is_monitoring') ?? false;
-    final optionalBannerDismissed =
-        prefs.getBool('optional_permissions_banner_dismissed') ?? false;
+    final settings = await SettingsRepository.load();
+    var monitoring = settings.isMonitoring;
+    if (settings.selectedApps.isEmpty && monitoring) {
+      monitoring = false;
+      await SettingsRepository.setIsMonitoring(false);
+      await AppMonitorService.stopMonitoring();
+    }
     final notificationGranted = await Permission.notification.isGranted;
     final exactAlarmGranted = await Permission.scheduleExactAlarm.isGranted;
 
     if (!mounted) return;
     setState(() {
-      _selectedApps = apps;
-      _appNames = appNames;
-      _delaySeconds = delay;
-      _mindfulMessage = message;
-      _backgroundColor = Color(backgroundColorValue);
-      _timeLimitOptions = timeLimitOptions;
-      _timeExpiredMessage = timeExpiredMessage;
-      _pauseTimerOnLeave = pauseTimerOnLeave;
+      _selectedApps = settings.selectedApps;
+      _appNames = settings.appNames;
+      _delaySeconds = settings.delaySeconds;
+      _mindfulMessage = settings.mindfulMessage;
+      _backgroundColor = settings.backgroundColor;
+      _timeLimitOptions = settings.timeLimitOptions;
+      _timeExpiredMessage = settings.timeExpiredMessage;
+      _pauseTimerOnLeave = settings.pauseTimerOnLeave;
       _isMonitoring = monitoring;
-      _optionalBannerDismissed = optionalBannerDismissed;
+      _optionalBannerDismissed = settings.optionalPermissionsBannerDismissed;
       _notificationGranted = notificationGranted;
       _exactAlarmGranted = exactAlarmGranted;
       _isLoading = false;
@@ -148,21 +128,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _saveSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('selected_apps', json.encode(_selectedApps));
-    await prefs.setString('app_names', json.encode(_appNames));
-    await prefs.setInt('delay_seconds', _delaySeconds);
-    if (_mindfulMessage != null) {
-      await prefs.setString('mindful_message', _mindfulMessage!);
+    final l10n = AppLocalizations.of(context)!;
+    final shouldStop = _selectedApps.isEmpty && _isMonitoring;
+    if (shouldStop && mounted) {
+      setState(() => _isMonitoring = false);
     }
-    await prefs.setInt('background_color', _backgroundColor.toARGB32());
-    await prefs.setString('time_limit_options', json.encode(_timeLimitOptions));
-    if (_timeExpiredMessage != null) {
-      await prefs.setString('time_expired_message', _timeExpiredMessage!);
-    }
-    await prefs.setBool('pause_timer_on_leave', _pauseTimerOnLeave);
-    await prefs.setBool('is_monitoring', _isMonitoring);
+    await SettingsRepository.save(
+      MonitorSettings(
+        selectedApps: _selectedApps,
+        appNames: _appNames,
+        delaySeconds: _delaySeconds,
+        mindfulMessage: _mindfulMessage,
+        backgroundColor: _backgroundColor,
+        timeLimitOptions: _timeLimitOptions,
+        timeExpiredMessage: _timeExpiredMessage,
+        pauseTimerOnLeave: _pauseTimerOnLeave,
+        isMonitoring: shouldStop ? false : _isMonitoring,
+      ),
+      defaultMindfulMessage: l10n.defaultMindfulMessage,
+      defaultTimeExpiredMessage: l10n.defaultTimeExpiredMessage,
+    );
     await AppMonitorService.syncConfig();
+    if (shouldStop) {
+      await AppMonitorService.stopMonitoring();
+    }
   }
 
   Future<void> _toggleMonitoring() async {
@@ -224,9 +213,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
 
     if (result != null && result is Map<String, dynamic>) {
+      final nextApps = List<String>.from(result['selectedApps']);
+      final nextNames = Map<String, String>.from(result['appNames']);
       setState(() {
-        _selectedApps = List<String>.from(result['selectedApps']);
-        _appNames = Map<String, String>.from(result['appNames']);
+        _selectedApps = nextApps;
+        _appNames = nextNames;
       });
       await _saveSettings();
     }
@@ -234,6 +225,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _navigateToSettings() async {
     final l10n = AppLocalizations.of(context)!;
+    final effectiveMindful =
+        (_mindfulMessage != null && _mindfulMessage!.isNotEmpty)
+        ? _mindfulMessage!
+        : l10n.defaultMindfulMessage;
+    final effectiveTimeExpired =
+        (_timeExpiredMessage != null && _timeExpiredMessage!.isNotEmpty)
+        ? _timeExpiredMessage!
+        : l10n.defaultTimeExpiredMessage;
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -241,11 +240,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           selectedApps: _selectedApps,
           appNames: _appNames,
           delaySeconds: _delaySeconds,
-          mindfulMessage: _mindfulMessage ?? l10n.defaultMindfulMessage,
+          mindfulMessage: effectiveMindful,
           backgroundColor: _backgroundColor,
           timeLimitOptions: _timeLimitOptions,
-          timeExpiredMessage:
-              _timeExpiredMessage ?? l10n.defaultTimeExpiredMessage,
+          timeExpiredMessage: effectiveTimeExpired,
           pauseTimerOnLeave: _pauseTimerOnLeave,
         ),
       ),
@@ -267,18 +265,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _pauseTimerOnLeave = result['pauseTimerOnLeave'] as bool;
       });
       await _saveSettings();
-    } else {
-      final prefs = await SharedPreferences.getInstance();
-      final appsJson = prefs.getString('selected_apps');
-      final appNamesJson = prefs.getString('app_names');
-      if (mounted && appsJson != null) {
-        setState(() {
-          _selectedApps = List<String>.from(json.decode(appsJson));
-          _appNames = appNamesJson != null
-              ? Map<String, String>.from(json.decode(appNamesJson))
-              : <String, String>{};
-        });
-      }
     }
     await _loadTodayStats();
     await _refreshOptionalPermissions();
@@ -355,23 +341,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 16),
                 _buildOptionalPermissionsBanner(p, l10n),
               ],
-              const SizedBox(height: 28),
-              _buildSectionHeader(
-                p,
+              const SizedBox(height: 20),
+              SectionHeader(
                 title: l10n.today,
                 actionLabel: l10n.stats,
                 onAction: _navigateToStats,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               _buildTodayStatsCard(p, l10n),
-              const SizedBox(height: 28),
-              _buildSectionHeader(
-                p,
+              const SizedBox(height: 20),
+              SectionHeader(
                 title: l10n.homeMonitoredApps,
                 actionLabel: _selectedApps.isEmpty ? l10n.add : l10n.edit,
                 onAction: _navigateToAppSelection,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               _buildSelectedAppsSection(p, l10n),
             ],
           ),
@@ -569,45 +553,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSectionHeader(
-    MistPalette p, {
-    required String title,
-    required String actionLabel,
-    required VoidCallback onAction,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: p.inkSecondary,
-            ),
-          ),
-          GestureDetector(
-            onTap: onAction,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-              child: Text(
-                actionLabel,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: p.accent,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSelectedAppsSection(MistPalette p, AppLocalizations l10n) {
     if (_selectedApps.isEmpty) {
       return InkWell(
@@ -658,7 +603,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildAppIcon(packageName, p),
+              AppIconBadge(
+                iconPath: _appNames['${packageName}_icon'],
+                size: 28,
+                iconSize: 16,
+              ),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
@@ -755,41 +704,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildAppIcon(String packageName, MistPalette p) {
-    final iconPath = _appNames['${packageName}_icon'];
-
-    if (iconPath != null && iconPath.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.file(
-          File(iconPath),
-          width: 28,
-          height: 28,
-          cacheWidth: 96,
-          cacheHeight: 96,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) {
-            return _fallbackIcon(p);
-          },
-        ),
-      );
-    }
-
-    return _fallbackIcon(p);
-  }
-
-  Widget _fallbackIcon(MistPalette p) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: p.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(Icons.apps_rounded, size: 16, color: p.inkSecondary),
     );
   }
 }

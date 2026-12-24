@@ -27,26 +27,12 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
-data class SessionData(
-    var expiresAtMillis: Long,
-    var packageName: String,
-    var appName: String,
-    var isPaused: Boolean = false,
-    var remainingMillisWhenPaused: Long = 0L,
-    var pausedByScreenOff: Boolean = false,
-    var activeSegmentStartMillis: Long = 0L
-)
-
 class AppMonitorService : Service() {
 
     @Volatile
     private var config: MonitorConfig = MonitorConfig()
     @Volatile
     private var isMonitoringActive = false
-    @Volatile
-    private var isDelayScreenActive = false
-    private var currentDelayPackage: String? = null
-    private var delayScreenStartTime: Long = 0L
     private var receiversRegistered = false
     @Volatile
     private var isPolling = false
@@ -71,8 +57,9 @@ class AppMonitorService : Service() {
     private var pollHandler: Handler? = null
     private var usageStatsManager: UsageStatsManager? = null
     private var sessionSwitchPill: SessionSwitchPill? = null
-    @Volatile
-    var timeLimitedSession: SessionData? = null
+    private val sessionManager = SessionManager()
+    val timeLimitedSession: SessionData?
+        get() = sessionManager.currentSession
 
     companion object {
         private const val TAG = "AppMonitorService"
@@ -308,14 +295,9 @@ class AppMonitorService : Service() {
 
     private fun stopMonitoring() {
         stopPolling()
-        sessionSwitchPill?.dismiss()
-        timeLimitedSession?.let { flushSessionUsage(it, System.currentTimeMillis()) }
         isMonitoringActive = false
-        isDelayScreenActive = false
-        currentDelayPackage = null
-        timeLimitedSession = null
         lastForegroundPackage = null
-        cancelExpirationAlarm()
+        executeSessionActions(sessionManager.onMonitoringStopped(System.currentTimeMillis()))
     }
 
     private fun isDeviceUnlockedAndInteractive(): Boolean {
@@ -406,8 +388,8 @@ class AppMonitorService : Service() {
                 return
             }
 
-            val session = timeLimitedSession
-            val interval = if (isDelayScreenActive || (session != null && !session.isPaused)) {
+            val session = sessionManager.currentSession
+            val interval = if (sessionManager.isDelayScreenActive || (session != null && !session.isPaused)) {
                 POLL_SESSION_INTERVAL_MS
             } else {
                 POLL_IDLE_INTERVAL_MS
@@ -511,18 +493,85 @@ class AppMonitorService : Service() {
         return pkg
     }
 
-    private fun flushSessionUsage(session: SessionData, now: Long) {
-        if (!session.isPaused && session.activeSegmentStartMillis > 0L) {
-            val elapsed = (now - session.activeSegmentStartMillis).coerceAtLeast(0L)
-            session.activeSegmentStartMillis = 0L
-            if (elapsed > 0L) {
-                StatsDatabase.getInstance(this).recordEventAsync(
-                    packageName = session.packageName,
-                    appName = session.appName,
-                    eventType = StatsDatabase.EVENT_SESSION_USAGE,
-                    durationMs = elapsed,
-                    timestamp = now
-                )
+    private fun executeSessionActions(actions: List<SessionAction>) {
+        for (action in actions) {
+            when (action) {
+                is SessionAction.FlushUsage -> {
+                    StatsDatabase.getInstance(this).recordEventAsync(
+                        packageName = action.packageName,
+                        appName = action.appName,
+                        eventType = StatsDatabase.EVENT_SESSION_USAGE,
+                        durationMs = action.durationMs,
+                        timestamp = action.timestamp
+                    )
+                }
+
+                is SessionAction.RecordPauseAvoided -> {
+                    StatsDatabase.getInstance(this).recordEventAsync(
+                        packageName = action.packageName,
+                        appName = action.appName,
+                        eventType = StatsDatabase.EVENT_PAUSE_AVOIDED,
+                        durationMs = action.pauseDurationMs,
+                        timestamp = action.timestamp
+                    )
+                }
+
+                is SessionAction.RecordPauseContinued -> {
+                    StatsDatabase.getInstance(this).recordEventAsync(
+                        packageName = action.packageName,
+                        appName = action.appName,
+                        eventType = StatsDatabase.EVENT_PAUSE_CONTINUED,
+                        durationMs = action.pauseDurationMs,
+                        timestamp = action.timestamp
+                    )
+                }
+
+                is SessionAction.RecordLimitExtended -> {
+                    StatsDatabase.getInstance(this).recordEventAsync(
+                        packageName = action.packageName,
+                        appName = action.appName,
+                        eventType = StatsDatabase.EVENT_LIMIT_EXTENDED,
+                        timestamp = action.timestamp
+                    )
+                }
+
+                is SessionAction.ScheduleExpirationAlarm -> {
+                    scheduleExpirationAlarm(action.expiresAtMillis)
+                }
+
+                SessionAction.CancelExpirationAlarm -> {
+                    cancelExpirationAlarm()
+                }
+
+                SessionAction.UpdateNotification -> {
+                    updateNotification()
+                }
+
+                is SessionAction.ShowSwitchPill -> {
+                    sessionSwitchPill?.show(action.remainingMillis, action.backgroundColor)
+                }
+
+                SessionAction.DismissSwitchPill -> {
+                    sessionSwitchPill?.dismiss()
+                }
+
+                is SessionAction.ShowDelayScreen -> {
+                    showDelayScreen(action.packageName)
+                }
+
+                is SessionAction.ShowTimeExpiredScreen -> {
+                    showTimeExpiredScreen(action.session)
+                }
+
+                is SessionAction.ResetLastForegroundIfMatches -> {
+                    if (lastForegroundPackage == action.packageName) {
+                        lastForegroundPackage = packageName
+                    }
+                }
+
+                SessionAction.NudgePollIdle -> {
+                    nudgePoll(POLL_IDLE_INTERVAL_MS)
+                }
             }
         }
     }
@@ -531,99 +580,13 @@ class AppMonitorService : Service() {
         if (!isMonitoringActive || !config.isMonitoring) {
             return
         }
-
-        val now = System.currentTimeMillis()
-        val currentSession = timeLimitedSession
-
-        if (currentSession != null) {
-            if (config.selectedApps.contains(packageName)) {
-                val switchedApp = currentSession.packageName != packageName
-                if (switchedApp) {
-                    flushSessionUsage(currentSession, now)
-                    currentSession.packageName = packageName
-                    currentSession.appName = config.appNames[packageName] ?: packageName
-                }
-
-                if (currentSession.isPaused) {
-                    if (currentSession.remainingMillisWhenPaused <= 0L) {
-                        timeLimitedSession = null
-                        cancelExpirationAlarm()
-                        updateNotification()
-                    } else {
-                        currentSession.expiresAtMillis = now + currentSession.remainingMillisWhenPaused
-                        currentSession.isPaused = false
-                        currentSession.pausedByScreenOff = false
-                        currentSession.remainingMillisWhenPaused = 0L
-                        currentSession.activeSegmentStartMillis = now
-                        scheduleExpirationAlarm(currentSession.expiresAtMillis)
-                        updateNotification()
-                        if (switchedApp) {
-                            sessionSwitchPill?.show(
-                                currentSession.expiresAtMillis - now,
-                                config.backgroundColor
-                            )
-                        }
-                    }
-                } else if (now >= currentSession.expiresAtMillis) {
-                    flushSessionUsage(currentSession, now)
-                    timeLimitedSession = null
-                    cancelExpirationAlarm()
-                    updateNotification()
-                } else {
-                    if (currentSession.activeSegmentStartMillis == 0L) {
-                        currentSession.activeSegmentStartMillis = now
-                    }
-                    if (switchedApp) {
-                        updateNotification()
-                        sessionSwitchPill?.show(
-                            currentSession.expiresAtMillis - now,
-                            config.backgroundColor
-                        )
-                    }
-                }
-            } else if (!currentSession.isPaused) {
-                flushSessionUsage(currentSession, now)
-                if (config.pauseTimerOnLeave) {
-                    currentSession.remainingMillisWhenPaused =
-                        (currentSession.expiresAtMillis - now).coerceAtLeast(0L)
-                    currentSession.isPaused = true
-                    currentSession.pausedByScreenOff = false
-                    cancelExpirationAlarm()
-                    updateNotification()
-                } else if (now >= currentSession.expiresAtMillis) {
-                    timeLimitedSession = null
-                    cancelExpirationAlarm()
-                    updateNotification()
-                }
-            }
-        }
-
-        if (config.selectedApps.contains(packageName)) {
-            val activeSession = timeLimitedSession
-            val hasActiveTimeLimit = activeSession != null &&
-                activeSession.packageName == packageName &&
-                !activeSession.isPaused
-
-            if (isDelayScreenActive && currentDelayPackage != packageName) {
-                isDelayScreenActive = false
-            }
-
-            if (isDelayScreenActive && (now - delayScreenStartTime) > 60_000L) {
-                isDelayScreenActive = false
-            }
-
-            if (!isDelayScreenActive && !hasActiveTimeLimit && isDeviceUnlockedAndInteractive()) {
-                isDelayScreenActive = true
-                currentDelayPackage = packageName
-                delayScreenStartTime = now
-                showDelayScreen(packageName)
-            }
-        } else {
-            if (isDelayScreenActive) {
-                isDelayScreenActive = false
-                currentDelayPackage = null
-            }
-        }
+        val actions = sessionManager.onForegroundAppChanged(
+            packageName = packageName,
+            config = config,
+            now = System.currentTimeMillis(),
+            isDeviceUnlockedAndInteractive = isDeviceUnlockedAndInteractive()
+        )
+        executeSessionActions(actions)
     }
 
     private fun scheduleExpirationAlarm(expiresAtMillis: Long) {
@@ -677,8 +640,7 @@ class AppMonitorService : Service() {
     private fun showDelayScreen(packageName: String) {
         if (!isOverlayPermissionGranted(this)) {
             isOverlayPermissionMissing = true
-            isDelayScreenActive = false
-            currentDelayPackage = null
+            sessionManager.clearDelayState()
             updateNotification()
             return
         }
@@ -697,8 +659,7 @@ class AppMonitorService : Service() {
             }
             startActivity(intent)
         } catch (e: Exception) {
-            isDelayScreenActive = false
-            currentDelayPackage = null
+            sessionManager.clearDelayState()
             Log.e(TAG, "Error showing delay screen: ${e.message}")
         }
     }
@@ -728,6 +689,11 @@ class AppMonitorService : Service() {
         }
     }
 
+    fun onDelayScreenInterrupted() {
+        sessionManager.clearDelayState()
+        nudgePoll(POLL_IDLE_INTERVAL_MS)
+    }
+
     fun onDelayScreenFinished(
         packageName: String?,
         appName: String?,
@@ -735,60 +701,24 @@ class AppMonitorService : Service() {
         isStayingMindful: Boolean,
         pauseDurationMs: Long = 0L
     ) {
-        isDelayScreenActive = false
-        currentDelayPackage = null
-
-        val now = System.currentTimeMillis()
-        if (packageName == null) {
-            return
-        }
-        val resolvedName = appName ?: config.appNames[packageName] ?: packageName
-
-        if (isStayingMindful) {
-            if (lastForegroundPackage == packageName) {
-                lastForegroundPackage = this.packageName
-            }
-            StatsDatabase.getInstance(this).recordEventAsync(
-                packageName = packageName,
-                appName = resolvedName,
-                eventType = StatsDatabase.EVENT_PAUSE_AVOIDED,
-                durationMs = pauseDurationMs,
-                timestamp = now
-            )
-            nudgePoll(POLL_IDLE_INTERVAL_MS)
-        } else if (timeLimitMinutes > 0) {
-            StatsDatabase.getInstance(this).recordEventAsync(
-                packageName = packageName,
-                appName = resolvedName,
-                eventType = StatsDatabase.EVENT_PAUSE_CONTINUED,
-                durationMs = pauseDurationMs,
-                timestamp = now
-            )
-            val expiresAt = now + timeLimitMinutes * 60_000L
-            timeLimitedSession = SessionData(
-                expiresAtMillis = expiresAt,
-                packageName = packageName,
-                appName = resolvedName,
-                activeSegmentStartMillis = now
-            )
-            scheduleExpirationAlarm(expiresAt)
-            updateNotification()
-        }
+        val actions = sessionManager.onDelayFinished(
+            packageName = packageName,
+            appName = appName,
+            timeLimitMinutes = timeLimitMinutes,
+            isStayingMindful = isStayingMindful,
+            pauseDurationMs = pauseDurationMs,
+            config = config,
+            now = System.currentTimeMillis()
+        )
+        executeSessionActions(actions)
     }
 
     fun onSessionExpired() {
-        val session = timeLimitedSession ?: return
-        if (session.isPaused) {
-            return
-        }
-        sessionSwitchPill?.dismiss()
-        flushSessionUsage(session, System.currentTimeMillis())
-        timeLimitedSession = null
-        cancelExpirationAlarm()
-        updateNotification()
-        if (isAppCurrentlyInForeground(session.packageName)) {
-            showTimeExpiredScreen(session)
-        }
+        val actions = sessionManager.onSessionExpired(
+            now = System.currentTimeMillis(),
+            isSessionAppInForeground = { pkg -> isAppCurrentlyInForeground(pkg) }
+        )
+        executeSessionActions(actions)
     }
 
     private fun isAppCurrentlyInForeground(packageName: String): Boolean {
@@ -815,26 +745,14 @@ class AppMonitorService : Service() {
     }
 
     fun onTimeLimitExtended(packageName: String?, appName: String?, extraMinutes: Int) {
-        if (packageName == null || extraMinutes <= 0) {
-            return
-        }
-        val now = System.currentTimeMillis()
-        val resolvedName = appName ?: config.appNames[packageName] ?: packageName
-        StatsDatabase.getInstance(this).recordEventAsync(
+        val actions = sessionManager.onTimeLimitExtended(
             packageName = packageName,
-            appName = resolvedName,
-            eventType = StatsDatabase.EVENT_LIMIT_EXTENDED,
-            timestamp = now
+            appName = appName,
+            extraMinutes = extraMinutes,
+            config = config,
+            now = System.currentTimeMillis()
         )
-        val expiresAt = now + extraMinutes * 60_000L
-        timeLimitedSession = SessionData(
-            expiresAtMillis = expiresAt,
-            packageName = packageName,
-            appName = resolvedName,
-            activeSegmentStartMillis = now
-        )
-        scheduleExpirationAlarm(expiresAt)
-        updateNotification()
+        executeSessionActions(actions)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -842,49 +760,26 @@ class AppMonitorService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopPolling()
-        sessionSwitchPill?.dismiss()
+        executeSessionActions(sessionManager.onMonitoringStopped(System.currentTimeMillis()))
         sessionSwitchPill = null
         pollThread?.quitSafely()
         pollThread = null
         pollHandler = null
-        timeLimitedSession?.let { flushSessionUsage(it, System.currentTimeMillis()) }
         instance = null
-        cancelExpirationAlarm()
         unregisterReceivers()
     }
 
     private val actionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == ACTION_CLEAR_STUCK_STATE) {
-                isDelayScreenActive = false
-                currentDelayPackage = null
+                sessionManager.clearDelayState()
                 nudgePoll(POLL_IDLE_INTERVAL_MS)
             }
         }
     }
 
     private fun handleUserUnlocked() {
-        val now = System.currentTimeMillis()
-        val session = timeLimitedSession ?: return
-        if (session.isPaused && session.pausedByScreenOff) {
-            if (session.remainingMillisWhenPaused <= 0L) {
-                timeLimitedSession = null
-                cancelExpirationAlarm()
-                updateNotification()
-            } else {
-                session.expiresAtMillis = now + session.remainingMillisWhenPaused
-                session.isPaused = false
-                session.pausedByScreenOff = false
-                session.remainingMillisWhenPaused = 0L
-                session.activeSegmentStartMillis = now
-                scheduleExpirationAlarm(session.expiresAtMillis)
-                updateNotification()
-            }
-        } else if (!session.isPaused && now >= session.expiresAtMillis) {
-            timeLimitedSession = null
-            cancelExpirationAlarm()
-            updateNotification()
-        }
+        executeSessionActions(sessionManager.onUserUnlocked(System.currentTimeMillis()))
     }
 
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -893,20 +788,8 @@ class AppMonitorService : Service() {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     stopPolling()
-                    sessionSwitchPill?.dismiss()
                     lastForegroundPackage = null
-                    val session = timeLimitedSession ?: return
-                    if (!session.isPaused) {
-                        flushSessionUsage(session, now)
-                        if (config.pauseTimerOnLeave) {
-                            session.remainingMillisWhenPaused =
-                                (session.expiresAtMillis - now).coerceAtLeast(0L)
-                            session.isPaused = true
-                            session.pausedByScreenOff = true
-                            cancelExpirationAlarm()
-                            updateNotification()
-                        }
-                    }
+                    executeSessionActions(sessionManager.onScreenOff(config, now))
                 }
 
                 Intent.ACTION_SCREEN_ON -> {

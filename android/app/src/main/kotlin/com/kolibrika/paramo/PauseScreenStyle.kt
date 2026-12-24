@@ -230,8 +230,13 @@ class BreathingHaloView(
 
     private val arcBounds = RectF()
 
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
     fun setLabel(text: String, textSizeSp: Float = 34f) {
         labelText = text
+        contentDescription = text.ifEmpty { null }
         textPaint.textSize = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
             textSizeSp,

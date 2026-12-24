@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
@@ -179,11 +180,18 @@ class SessionSwitchPill(private val context: Context) {
     }
 
     private fun statusBarHeightPx(): Int {
-        val resId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (resId > 0) {
-            context.resources.getDimensionPixelSize(resId)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val top = windowManager.currentWindowMetrics.windowInsets
+                .getInsets(WindowInsets.Type.statusBars()).top
+            if (top > 0) top else PauseScreenStyle.dp(context, 32f)
         } else {
-            PauseScreenStyle.dp(context, 32f)
+            @Suppress("DiscouragedApi")
+            val resId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (resId > 0) {
+                context.resources.getDimensionPixelSize(resId)
+            } else {
+                PauseScreenStyle.dp(context, 32f)
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
+import '../services/settings_repository.dart';
 import '../theme/app_theme.dart';
 import 'intro_screen.dart';
 
@@ -38,8 +38,7 @@ class _OnboardingDoneScreenState extends State<OnboardingDoneScreen>
   }
 
   Future<void> _goHome() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('has_seen_intro', true);
+    await SettingsRepository.setHasSeenIntro(true);
     if (!mounted) return;
     widget.onDone();
   }

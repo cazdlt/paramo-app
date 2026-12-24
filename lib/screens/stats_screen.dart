@@ -1,9 +1,10 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/stats_models.dart';
 import '../services/app_monitor_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_icon_badge.dart';
+import '../widgets/section_header.dart';
 
 class StatsScreen extends StatefulWidget {
   final Map<String, String> appNames;
@@ -106,19 +107,19 @@ class _StatsScreenState extends State<StatsScreen> {
                   _buildOverviewCard(p, l10n),
                   if (_stats.totalLimitDecisions > 0) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, l10n.statsLimitRespect),
+                    SectionHeader(title: l10n.statsLimitRespect),
                     const SizedBox(height: 10),
                     _buildLimitRespectCard(p, l10n),
                   ],
                   if (_stats.totalAttempts > 0) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, l10n.statsPeakHours),
+                    SectionHeader(title: l10n.statsPeakHours),
                     const SizedBox(height: 10),
                     _buildPeakHoursCard(p, l10n),
                   ],
                   if (_stats.apps.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    _buildSectionTitle(p, l10n.statsByApp),
+                    SectionHeader(title: l10n.statsByApp),
                     const SizedBox(height: 10),
                     _buildAppsBreakdownCard(p, l10n),
                   ],
@@ -141,23 +142,36 @@ class _StatsScreenState extends State<StatsScreen> {
       child: Row(
         children: StatsRange.values.map((range) {
           final selected = range == _selectedRange;
+          final label = _rangeLabel(l10n, range);
           return Expanded(
-            child: GestureDetector(
-              onTap: () => _selectRange(range),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected ? p.surfaceMuted : Colors.transparent,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Text(
-                  _rangeLabel(l10n, range),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? p.ink : p.inkSecondary,
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: label,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _selectRange(range),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? p.surfaceMuted : Colors.transparent,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? p.ink : p.inkSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -452,6 +466,7 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Widget _buildPeakHoursCard(MistPalette p, AppLocalizations l10n) {
+    final use24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
     var maxAttempts = 1;
     for (final slot in _stats.timeSlots) {
       if (slot.attempts > maxAttempts) {
@@ -471,7 +486,7 @@ class _StatsScreenState extends State<StatsScreen> {
           if (_stats.peakHour >= 0) ...[
             Text(
               l10n.statsMostAttemptsAround(
-                MindfulStats.formatHour(_stats.peakHour),
+                MindfulStats.formatHour(_stats.peakHour, use24Hour: use24Hour),
               ),
               style: TextStyle(
                 fontSize: 14,
@@ -482,7 +497,13 @@ class _StatsScreenState extends State<StatsScreen> {
             const SizedBox(height: 14),
           ],
           for (var i = 0; i < _stats.timeSlots.length; i++) ...[
-            _buildTimeSlotRow(p, l10n, _stats.timeSlots[i], maxAttempts),
+            _buildTimeSlotRow(
+              p,
+              l10n,
+              _stats.timeSlots[i],
+              maxAttempts,
+              use24Hour,
+            ),
             if (i < _stats.timeSlots.length - 1) const SizedBox(height: 12),
           ],
         ],
@@ -495,6 +516,7 @@ class _StatsScreenState extends State<StatsScreen> {
     AppLocalizations l10n,
     TimeSlotStats slot,
     int maxAttempts,
+    bool use24Hour,
   ) {
     final ratio = slot.attempts / maxAttempts;
     final detail = slot.attempts == 0
@@ -519,7 +541,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  slot.hoursLabel,
+                  slot.hoursLabel(use24Hour: use24Hour),
                   style: TextStyle(fontSize: 12, color: p.inkTertiary),
                 ),
               ],
@@ -590,7 +612,11 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           Row(
             children: [
-              _buildAppIcon(app.packageName, p),
+              AppIconBadge(
+                iconPath: widget.appNames['${app.packageName}_icon'],
+                size: 32,
+                iconSize: 18,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -656,55 +682,6 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSectionTitle(MistPalette p, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: p.inkSecondary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAppIcon(String packageName, MistPalette p) {
-    final iconPath = widget.appNames['${packageName}_icon'];
-
-    if (iconPath != null && iconPath.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.file(
-          File(iconPath),
-          width: 32,
-          height: 32,
-          cacheWidth: 96,
-          cacheHeight: 96,
-          gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) {
-            return _fallbackIcon(p);
-          },
-        ),
-      );
-    }
-
-    return _fallbackIcon(p);
-  }
-
-  Widget _fallbackIcon(MistPalette p) {
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: p.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(Icons.apps_rounded, size: 18, color: p.inkSecondary),
     );
   }
 }

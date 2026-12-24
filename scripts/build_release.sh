@@ -88,7 +88,20 @@ if [[ "$BUILD_APK" == true ]]; then
     fi
 
     if [[ "$APK_STATUS" -ne 0 ]]; then
-        echo "Warning: flutter build apk exited with $APK_STATUS (known AGP 9 debug-symbol strip warning), but $APK_PATH exists."
+        echo "Warning: flutter build apk exited with $APK_STATUS (known AGP 9 debug-symbol strip warning), but $APK_PATH exists. Verifying signature..."
+    fi
+
+    APK_VERIFY_OUTPUT="$(jarsigner -J-Duser.language=en -verify "$APK_PATH" 2>&1)"
+    if ! grep -q "jar verified." <<< "$APK_VERIFY_OUTPUT"; then
+        echo "Error: jarsigner verification failed for $APK_PATH." >&2
+        tail -n 20 <<< "$APK_VERIFY_OUTPUT" >&2
+        exit 1
+    fi
+
+    APK_CERT_INFO="$(keytool -J-Duser.language=en -printcert -jarfile "$APK_PATH" 2>&1)"
+    if grep -q "CN=Android Debug" <<< "$APK_CERT_INFO"; then
+        echo "Error: $APK_PATH is signed with the debug keystore." >&2
+        exit 1
     fi
 
     APK_SIZE="$(du -h "$APK_PATH" | awk '{print $1}')"

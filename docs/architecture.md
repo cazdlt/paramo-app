@@ -6,10 +6,12 @@ Technical reference for Páramo's Flutter + native Kotlin Android architecture.
 
 Páramo splits execution into two Android processes so the OS can reclaim the Flutter engine memory when the UI is closed:
 
-- **Main process (Flutter UI)**: `lib/` handles onboarding, permissions, app selection, settings, and local stats views. Writes settings to `FlutterSharedPreferences`, then calls `syncConfig` to update `monitor_config.json` atomically and notify `:monitor`.
+- **Main process (Flutter UI)**: `lib/` handles onboarding, permissions, app selection, settings (via `SettingsRepository`), and local stats views. Writes settings to `FlutterSharedPreferences`, then calls `syncConfig` to update `monitor_config.json` atomically and notify `:monitor`.
   - Kotlin bridge: `MainActivity.kt` (MethodChannel host, launchable app query on background executor, `96x96` PNG icon `LruCache`, stats queries).
 - **Isolated `:monitor` process (Kotlin native)**: declared with `android:process=":monitor"` in `AndroidManifest.xml`:
-  - `AppMonitorService.kt` — `specialUse` foreground service, adaptive polling, session state, native chronometer notification, `AlarmManager` scheduling.
+  - `AppMonitorService.kt` — `specialUse` foreground service, adaptive polling, native chronometer notification, `AlarmManager` scheduling.
+  - `SessionManager.kt` — tracks active/paused session state, expiry, and usage flushing across monitored apps.
+  - `BasePauseActivity.kt` — shared base activity for the full-screen native pause overlays.
   - `DelayActivity.kt` — full-screen mindful breathing pause overlay.
   - `TimeExpiredActivity.kt` — full-screen session expiration overlay.
   - `PauseScreenStyle.kt` — shared radial gradient background, luminance-based contrast, pill `RippleDrawable` buttons, and `BreathingHaloView` (`Canvas`).
@@ -63,7 +65,7 @@ Fields in `MonitorConfig`:
 - **Countdown & expiration**: Schedules real `AlarmManager` alarms (`TimeExpirationReceiver`) and uses Android's native chronometer notification (`setUsesChronometer(true)`, `setChronometerCountDown(true)`, `setOnlyAlertOnce(true)`), avoiding 1-second loops and per-second `notify()` calls.
 - **Session lifecycle**:
   - Time limit selected -> `SessionData(expiresAtMillis, ...)` starts and alarm is scheduled.
-  - Switch to another monitored app -> current session ends, alarm cancelled, delay screen shows for the new app.
+  - Switch to another monitored app -> keeps the shared session active, flushes usage for the previous app, updates the notification, and shows `SessionSwitchPill`.
   - Switch to non-monitored app or screen off -> if `pauseTimerOnLeave` is enabled, session pauses (`remainingMillisWhenPaused` saved, alarm cancelled) and resumes on return / `ACTION_USER_PRESENT`.
   - "Stay Mindful" selected -> no session started, avoided open recorded in `StatsDatabase`.
   - Alarm fires -> `AppMonitorService.onSessionExpired()` launches `TimeExpiredActivity`.
@@ -110,7 +112,7 @@ Flow: `IntroScreen` → `PermissionsBridgeScreen` → `PermissionsScreen` → `A
 
 Static assets hosted on Cloudflare Workers Static Assets (`paramo-site`), source in `site/public/` and `site/wrangler.jsonc` (no JS Worker):
 
-- Landing: `https://paramo.kolibrika.com/` (ES), `/en` (EN), `/pt` (PT-BR)
+- Landing: `https://paramo.kolibrika.com/` (EN default with browser language auto-detect), `/es` (ES), `/pt` (PT-BR); `/en` redirects 301 to `/`.
 - Privacy Policy: `https://paramo.kolibrika.com/privacy` (ES), `/privacy/en` (EN), `/privacy/pt` (PT-BR)
 
 Keep `/privacy*` aligned with `AndroidManifest.xml` (currently `<queries>`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`, no `INTERNET` in release, `android:allowBackup="false"`).

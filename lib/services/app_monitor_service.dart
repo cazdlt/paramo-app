@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'dart:collection';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/stats_models.dart';
+import 'settings_repository.dart';
 
 class LaunchableApp {
   final String packageName;
@@ -12,30 +13,25 @@ class LaunchableApp {
 
 class AppMonitorService {
   static const platform = MethodChannel('com.kolibrika.paramo/monitor');
-  static bool _isMonitoring = false;
-  static final Map<String, Uint8List?> _iconCache = {};
+  static const int _maxIconCacheSize = 80;
+  static final LinkedHashMap<String, Uint8List?> _iconCache =
+      LinkedHashMap<String, Uint8List?>();
 
   static Future<bool> startMonitoring() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final appsJson = prefs.getString('selected_apps');
-      final delaySeconds = prefs.getInt('delay_seconds') ?? 5;
+      final settings = await SettingsRepository.load();
 
-      if (appsJson == null || appsJson == '[]') {
+      if (settings.selectedApps.isEmpty) {
         return false;
       }
 
-      if (delaySeconds < 1 || delaySeconds > 30) {
+      if (settings.delaySeconds < SettingsRepository.minDelaySeconds ||
+          settings.delaySeconds > SettingsRepository.maxDelaySeconds) {
         return false;
       }
 
       final result = await platform.invokeMethod('startMonitoring');
-
-      if (result == true) {
-        _isMonitoring = true;
-        return true;
-      }
-      return false;
+      return result == true;
     } catch (e) {
       return false;
     }
@@ -44,7 +40,6 @@ class AppMonitorService {
   static Future<void> stopMonitoring() async {
     try {
       await platform.invokeMethod('stopMonitoring');
-      _isMonitoring = false;
     } catch (_) {}
   }
 
@@ -86,7 +81,9 @@ class AppMonitorService {
 
   static Future<Uint8List?> getAppIcon(String packageName) async {
     if (_iconCache.containsKey(packageName)) {
-      return _iconCache[packageName];
+      final cached = _iconCache.remove(packageName);
+      _iconCache[packageName] = cached;
+      return cached;
     }
 
     try {
@@ -94,10 +91,18 @@ class AppMonitorService {
         'getAppIcon',
         {'packageName': packageName},
       );
-      _iconCache[packageName] = bytes;
+      _cacheIcon(packageName, bytes);
       return bytes;
     } catch (_) {
       return null;
+    }
+  }
+
+  static void _cacheIcon(String packageName, Uint8List? bytes) {
+    _iconCache.remove(packageName);
+    _iconCache[packageName] = bytes;
+    while (_iconCache.length > _maxIconCacheSize) {
+      _iconCache.remove(_iconCache.keys.first);
     }
   }
 
@@ -120,9 +125,5 @@ class AppMonitorService {
     } catch (_) {
       return false;
     }
-  }
-
-  static bool isMonitoring() {
-    return _isMonitoring;
   }
 }

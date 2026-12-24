@@ -4,21 +4,28 @@ enum StatsRange {
   month,
   all;
 
-  int sinceMillis() {
+  int sinceMillis({DateTime? now}) {
     if (this == StatsRange.all) return 0;
-    final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
+    final reference = now ?? DateTime.now();
     switch (this) {
       case StatsRange.today:
-        return startOfToday.millisecondsSinceEpoch;
+        return DateTime(
+          reference.year,
+          reference.month,
+          reference.day,
+        ).millisecondsSinceEpoch;
       case StatsRange.week:
-        return startOfToday
-            .subtract(const Duration(days: 6))
-            .millisecondsSinceEpoch;
+        return DateTime(
+          reference.year,
+          reference.month,
+          reference.day - 6,
+        ).millisecondsSinceEpoch;
       case StatsRange.month:
-        return startOfToday
-            .subtract(const Duration(days: 29))
-            .millisecondsSinceEpoch;
+        return DateTime(
+          reference.year,
+          reference.month,
+          reference.day - 29,
+        ).millisecondsSinceEpoch;
       case StatsRange.all:
         return 0;
     }
@@ -36,7 +43,19 @@ class TimeSlotStats {
     required this.avoided,
   });
 
-  String get hoursLabel {
+  String hoursLabel({bool use24Hour = false}) {
+    if (use24Hour) {
+      switch (slot) {
+        case 'morning':
+          return '06:00 – 12:00';
+        case 'afternoon':
+          return '12:00 – 18:00';
+        case 'evening':
+          return '18:00 – 00:00';
+        default:
+          return '00:00 – 06:00';
+      }
+    }
     switch (slot) {
       case 'morning':
         return '6 AM – 12 PM';
@@ -175,8 +194,11 @@ class MindfulStats {
     return remMinutes == 0 ? '${hours}h' : '${hours}h ${remMinutes}m';
   }
 
-  static String formatHour(int hour) {
+  static String formatHour(int hour, {bool use24Hour = false}) {
     if (hour < 0 || hour > 23) return '';
+    if (use24Hour) {
+      return '${hour.toString().padLeft(2, '0')}:00';
+    }
     if (hour == 0) return '12 AM';
     if (hour < 12) return '$hour AM';
     if (hour == 12) return '12 PM';

@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
+import '../services/settings_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/section_header.dart';
 import 'app_selection_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -128,10 +128,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         _selectedApps = apps;
         _appNames = names;
       });
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('selected_apps', json.encode(apps));
-      await prefs.setString('app_names', json.encode(names));
-      await AppMonitorService.syncConfig();
     }
   }
 
@@ -147,7 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  void _saveSettings() {
+  Future<void> _saveSettings() async {
     final l10n = AppLocalizations.of(context)!;
     if (_messageController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -170,6 +166,15 @@ class _SettingsScreenState extends State<SettingsScreen>
       return;
     }
 
+    if (_selectedApps.isEmpty) {
+      final isMonitoring = await SettingsRepository.loadIsMonitoring();
+      if (isMonitoring) {
+        await SettingsRepository.setIsMonitoring(false);
+        await AppMonitorService.stopMonitoring();
+      }
+    }
+
+    if (!mounted) return;
     Navigator.pop(context, {
       'selectedApps': _selectedApps,
       'appNames': _appNames,
@@ -239,15 +244,15 @@ class _SettingsScreenState extends State<SettingsScreen>
             children: [
               _buildSelectedAppsRow(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsAppearance),
+              SectionHeader(title: l10n.settingsAppearance),
               const SizedBox(height: 10),
               _buildThemeSelector(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsBreathDuration),
+              SectionHeader(title: l10n.settingsBreathDuration),
               const SizedBox(height: 10),
               _buildDelaySection(p, l10n),
               const SizedBox(height: 24),
-              _buildSectionTitle(p, l10n.settingsTimeLimitOptions),
+              SectionHeader(title: l10n.settingsTimeLimitOptions),
               const SizedBox(height: 10),
               _buildTimeLimitsSection(p, l10n),
               const SizedBox(height: 24),
@@ -356,20 +361,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Widget _buildSectionTitle(MistPalette p, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: p.inkSecondary,
-        ),
-      ),
-    );
-  }
-
   Widget _buildLivePreview(MistPalette p, AppLocalizations l10n) {
     final isLightBg = _backgroundColor.computeLuminance() > 0.45;
     final fg = isLightBg ? const Color(0xFF1A2420) : const Color(0xFFECF2EE);
@@ -471,22 +462,31 @@ class _SettingsScreenState extends State<SettingsScreen>
   ) {
     final selected = mode == current;
     return Expanded(
-      child: GestureDetector(
-        onTap: () => ThemeController.instance.setThemeMode(mode),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? p.surfaceMuted : Colors.transparent,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? p.ink : p.inkSecondary,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => ThemeController.instance.setThemeMode(mode),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? p.surfaceMuted : Colors.transparent,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? p.ink : p.inkSecondary,
+              ),
             ),
           ),
         ),
@@ -579,37 +579,53 @@ class _SettingsScreenState extends State<SettingsScreen>
             runSpacing: 10,
             children: [2, 5, 10, 15, 20, 30].map((minutes) {
               final isSelected = _timeLimitOptions.contains(minutes);
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    if (isSelected) {
-                      _timeLimitOptions.remove(minutes);
-                    } else if (_timeLimitOptions.length < 3) {
-                      _timeLimitOptions.add(minutes);
-                      _timeLimitOptions.sort();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.settingsMaxOptionsError)),
-                      );
-                    }
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected ? p.accent : p.canvas,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    l10n.settingsMinutesChip(minutes),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? p.onAccent : p.inkSecondary,
+              final label = l10n.settingsMinutesChip(minutes);
+              return Semantics(
+                button: true,
+                selected: isSelected,
+                label: label,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _timeLimitOptions.remove(minutes);
+                      } else if (_timeLimitOptions.length < 3) {
+                        _timeLimitOptions.add(minutes);
+                        _timeLimitOptions.sort();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.settingsMaxOptionsError)),
+                        );
+                      }
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    constraints: const BoxConstraints(
+                      minHeight: 48,
+                      minWidth: 48,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected ? p.accent : p.canvas,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Center(
+                      widthFactor: 1.0,
+                      heightFactor: 1.0,
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? p.onAccent : p.inkSecondary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -725,29 +741,37 @@ class _SettingsScreenState extends State<SettingsScreen>
       children: AppTheme.pauseSwatches.map((swatch) {
         final isSelected =
             _backgroundColor.toARGB32() == swatch.color.toARGB32();
-        return GestureDetector(
-          onTap: () => setState(() => _backgroundColor = swatch.color),
-          child: Tooltip(
-            message: _swatchName(l10n, swatch.id),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: swatch.color,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? p.accent : p.divider,
-                  width: isSelected ? 3 : 1,
+        final name = _swatchName(l10n, swatch.id);
+        return Semantics(
+          button: true,
+          selected: isSelected,
+          label: name,
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _backgroundColor = swatch.color),
+            child: Tooltip(
+              message: name,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: swatch.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected ? p.accent : p.divider,
+                    width: isSelected ? 3 : 1,
+                  ),
                 ),
+                child: isSelected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFFECF2EE),
+                        size: 20,
+                      )
+                    : null,
               ),
-              child: isSelected
-                  ? const Icon(
-                      Icons.check_rounded,
-                      color: Color(0xFFECF2EE),
-                      size: 20,
-                    )
-                  : null,
             ),
           ),
         );

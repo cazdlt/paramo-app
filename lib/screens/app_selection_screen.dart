@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_monitor_service.dart';
+import '../services/settings_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_search.dart';
 import '../utils/icon_storage.dart';
 
 class AppSelectionScreen extends StatefulWidget {
@@ -68,7 +68,10 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       final apps = await AppMonitorService.getLaunchableApps();
       if (!mounted) return;
 
-      final sorted = _sortSelectedFirst(apps);
+      final sorted = sortAppsSelectedFirst(
+        apps,
+        selectedPackages: _selectedPackages,
+      );
       final suggested = widget.isOnboarding
           ? sorted
                 .where((a) => _suggestedPackages.contains(a.packageName))
@@ -77,7 +80,11 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       setState(() {
         _installedApps = sorted;
         _suggestedApps = suggested;
-        _filteredApps = _computeFilteredApps(sorted, _searchQuery);
+        _filteredApps = filterAndRankApps(
+          sorted,
+          _searchQuery,
+          selectedPackages: _selectedPackages,
+        );
         _isLoading = false;
       });
     } catch (e) {
@@ -90,65 +97,14 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
     }
   }
 
-  List<LaunchableApp> _sortSelectedFirst(List<LaunchableApp> apps) {
-    final copy = List<LaunchableApp>.from(apps);
-    copy.sort((a, b) {
-      final aSel = _selectedPackages.contains(a.packageName);
-      final bSel = _selectedPackages.contains(b.packageName);
-      if (aSel != bSel) return aSel ? -1 : 1;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-    return copy;
-  }
-
-  List<LaunchableApp> _computeFilteredApps(
-    List<LaunchableApp> apps,
-    String query,
-  ) {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) {
-      return apps;
-    }
-
-    final queryLower = trimmed.toLowerCase();
-    final matches = <({LaunchableApp app, int rank})>[];
-    for (final app in apps) {
-      final nameLower = app.name.toLowerCase();
-      final pkgLower = app.packageName.toLowerCase();
-      final int rank;
-      if (nameLower == queryLower) {
-        rank = 0;
-      } else if (nameLower.startsWith(queryLower)) {
-        rank = 1;
-      } else if (nameLower
-          .split(RegExp(r'\s+'))
-          .any((w) => w.startsWith(queryLower))) {
-        rank = 2;
-      } else if (nameLower.contains(queryLower)) {
-        rank = 3;
-      } else if (pkgLower.contains(queryLower)) {
-        rank = 4;
-      } else {
-        continue;
-      }
-      matches.add((app: app, rank: rank));
-    }
-
-    matches.sort((a, b) {
-      if (a.rank != b.rank) return a.rank.compareTo(b.rank);
-      final aSel = _selectedPackages.contains(a.app.packageName);
-      final bSel = _selectedPackages.contains(b.app.packageName);
-      if (aSel != bSel) return aSel ? -1 : 1;
-      return a.app.name.toLowerCase().compareTo(b.app.name.toLowerCase());
-    });
-
-    return matches.map((entry) => entry.app).toList();
-  }
-
   void _updateSearch(String value) {
     setState(() {
       _searchQuery = value;
-      _filteredApps = _computeFilteredApps(_installedApps, value);
+      _filteredApps = filterAndRankApps(
+        _installedApps,
+        value,
+        selectedPackages: _selectedPackages,
+      );
     });
   }
 
@@ -195,19 +151,12 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
 
       if (!mounted) return;
       if (widget.isOnboarding) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          'selected_apps',
-          json.encode(_selectedPackages.toList()),
+        await SettingsRepository.saveSelectedApps(
+          _selectedPackages.toList(),
+          updatedAppNames,
         );
-        await prefs.setString('app_names', json.encode(updatedAppNames));
-        if (!prefs.containsKey('delay_seconds')) {
-          await prefs.setInt('delay_seconds', 5);
-        }
-        if (!prefs.containsKey('time_limit_options')) {
-          await prefs.setString('time_limit_options', json.encode([2, 5, 10]));
-        }
-        await prefs.setBool('is_monitoring', true);
+        await SettingsRepository.ensureOnboardingDefaults();
+        await SettingsRepository.setIsMonitoring(true);
         await AppMonitorService.syncConfig();
         await AppMonitorService.startMonitoring();
 
@@ -249,35 +198,43 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
             runSpacing: 8,
             children: _suggestedApps.map((app) {
               final isSelected = _selectedPackages.contains(app.packageName);
-              return GestureDetector(
-                onTap: () => _toggleAppSelection(app.packageName),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.fromLTRB(8, 7, 12, 7),
-                  decoration: BoxDecoration(
-                    color: isSelected ? p.surfaceMuted : p.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? p.accent : p.divider,
-                      width: isSelected ? 1.4 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _LazyAppIcon(packageName: app.packageName, size: 24),
-                      const SizedBox(width: 8),
-                      Text(
-                        app.name,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: p.ink,
-                        ),
+              return Semantics(
+                button: true,
+                selected: isSelected,
+                label: app.name,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _toggleAppSelection(app.packageName),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.fromLTRB(8, 7, 12, 7),
+                    decoration: BoxDecoration(
+                      color: isSelected ? p.surfaceMuted : p.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected ? p.accent : p.divider,
+                        width: isSelected ? 1.4 : 1,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _LazyAppIcon(packageName: app.packageName, size: 24),
+                        const SizedBox(width: 8),
+                        Text(
+                          app.name,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: p.ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

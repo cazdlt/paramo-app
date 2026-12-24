@@ -11,7 +11,7 @@ A Flutter + native Kotlin Android app that interrupts automatic app opening with
 - **Optional Permissions Banner**: `Notifications` and `Exact Alarms` stay out of onboarding and appear as dismissible suggestions in Home and Settings → Advanced.
 - **Mindful Breathing Pause**: Customizable `1–30 s` countdown with an animated halo and custom message before opening selected apps.
 - **Session Time Limits**: Choose up to 3 quick options from `2, 5, 10, 15, 20, or 30` minutes.
-- **Native Countdown Notification**: Uses Android's native chronometer countdown with quick `+1 min` extension and zero per-second polling.
+- **Native Countdown Notification**: Uses Android's native chronometer countdown with zero per-second polling.
 - **Discreet Switch Reminder**: Brief, non-interactive floating pill reminder when switching apps during an active session.
 - **Local Stats**: On-device SQLite database (`mindful_stats.db`) tracking pauses, avoided opens, and sessions, clearable anytime from Settings.
 - **Customizable & Multilingual**: System / Light / Dark themes, mineral pause backgrounds, bundled `Plus Jakarta Sans` typography, and English, Spanish, and Portuguese (Brazil) localization.
@@ -41,6 +41,13 @@ A Flutter + native Kotlin Android app that interrupts automatic app opening with
 flutter pub get
 flutter gen-l10n
 ./scripts/run_app.sh
+```
+
+### Testing
+
+```bash
+flutter test
+cd android && ./gradlew :app:testDebugUnitTest
 ```
 
 ### Build & Install on a Physical Phone
