@@ -91,15 +91,20 @@ if [[ "$BUILD_APK" == true ]]; then
         echo "Warning: flutter build apk exited with $APK_STATUS (known AGP 9 debug-symbol strip warning), but $APK_PATH exists. Verifying signature..."
     fi
 
-    APK_VERIFY_OUTPUT="$(jarsigner -J-Duser.language=en -verify "$APK_PATH" 2>&1)"
-    if ! grep -q "jar verified." <<< "$APK_VERIFY_OUTPUT"; then
-        echo "Error: jarsigner verification failed for $APK_PATH." >&2
-        tail -n 20 <<< "$APK_VERIFY_OUTPUT" >&2
+    SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+    APKSIGNER="$(find "$SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+    if [[ -z "$APKSIGNER" || ! -x "$APKSIGNER" ]]; then
+        echo "Error: apksigner not found under $SDK_ROOT/build-tools." >&2
         exit 1
     fi
 
-    APK_CERT_INFO="$(keytool -J-Duser.language=en -printcert -jarfile "$APK_PATH" 2>&1)"
-    if grep -q "CN=Android Debug" <<< "$APK_CERT_INFO"; then
+    APK_VERIFY_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1)" || {
+        echo "Error: apksigner verification failed for $APK_PATH." >&2
+        tail -n 20 <<< "$APK_VERIFY_OUTPUT" >&2
+        exit 1
+    }
+
+    if grep -q "CN=Android Debug" <<< "$APK_VERIFY_OUTPUT"; then
         echo "Error: $APK_PATH is signed with the debug keystore." >&2
         exit 1
     fi
