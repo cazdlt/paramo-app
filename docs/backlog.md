@@ -1,6 +1,6 @@
 # Backlog
 
-Roadmap and ideas after `v1.0.0` (currently in Google Play Closed testing).
+Roadmap and ideas after `v1.0.1` (`1.0.0+1` submitted to Google Play Closed testing).
 
 ## Near Term (Closed Testing → Production)
 

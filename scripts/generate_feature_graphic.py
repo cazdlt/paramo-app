@@ -36,6 +36,15 @@ VARIANTS = {
         ],
         "meta": "100% local  ·  Sin anuncios  ·  Privado",
     },
+    "pt": {
+        "output": OUT_DIR / "feature_graphic_pt.png",
+        "title": "Páramo",
+        "subtitle_lines": [
+            "Respire antes de",
+            "abrir seus apps.",
+        ],
+        "meta": "100% local  ·  Sem anúncios  ·  Privado",
+    },
 }
 
 

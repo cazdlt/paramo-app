@@ -1,22 +1,22 @@
-# Páramo — Mindful Screen Time
+# Páramo: Mindful Screen Time
 
-A Flutter + native Kotlin Android app that interrupts automatic app opening with a calm breathing pause and simple session time limits. 100% offline, open source, and free.
+A Flutter + native Kotlin Android app that interrupts automatic app opening with a breathing pause and simple session time limits. Offline, open source (AGPL-3.0), and free.
 
-> **Status:** `v1.0.0` (`com.kolibrika.paramo`) is currently in **Google Play Closed testing**.
-> Website: [paramo.kolibrika.com](https://paramo.kolibrika.com) · Privacy Policy: [ES](https://paramo.kolibrika.com/privacy) · [EN](https://paramo.kolibrika.com/privacy/en) · [PT-BR](https://paramo.kolibrika.com/privacy/pt)
+> **Status:** `v1.0.1` (`1.0.1+2`, `com.kolibrika.paramo`) in repo; `v1.0.0` (`1.0.0+1`) submitted to **Google Play Closed testing**.
+> Links: [Website](https://paramo.kolibrika.com) · [Google Play](https://play.google.com/store/apps/details?id=com.kolibrika.paramo) · [GitHub](https://github.com/cazdlt/paramo-app) · Privacy Policy: [ES](https://paramo.kolibrika.com/privacy) · [EN](https://paramo.kolibrika.com/privacy/en) · [PT-BR](https://paramo.kolibrika.com/privacy/pt)
 
 ## Features
 
-- **Guided Onboarding**: Breathing intro, transition bridge, 2 required permissions (`Usage Access` and `Display Over Other Apps`) with visual step-by-step guides, app selection with popular picks, and a clean closing screen.
-- **Optional Permissions Banner**: `Notifications` and `Exact Alarms` stay out of onboarding and appear as dismissible suggestions in Home and Settings → Advanced.
-- **Mindful Breathing Pause**: Customizable `1–30 s` countdown with an animated halo and custom message before opening selected apps.
+- **Guided Onboarding**: Breathing intro, transition bridge, 2 required permissions (`Usage Access` and `Display Over Other Apps`) with visual step-by-step guides, app selection with popular picks, and a closing screen.
+- **Optional Permissions Banner**: `Notifications` and `Exact Alarms` stay out of onboarding and appear as dismissible suggestions in Home and Settings -> Advanced.
+- **Breathing Pause**: Customizable `1-30 s` countdown with an animated halo and custom message before opening selected apps.
 - **Session Time Limits**: Choose up to 3 quick options from `2, 5, 10, 15, 20, or 30` minutes.
 - **Native Countdown Notification**: Uses Android's native chronometer countdown with zero per-second polling.
-- **Discreet Switch Reminder**: Brief, non-interactive floating pill reminder when switching apps during an active session.
+- **Switch Reminder**: Brief, non-interactive floating pill reminder when switching apps during an active session.
 - **Local Stats**: On-device SQLite database (`mindful_stats.db`) tracking pauses, avoided opens, and sessions, clearable anytime from Settings.
-- **Customizable & Multilingual**: System / Light / Dark themes, mineral pause backgrounds, bundled `Plus Jakarta Sans` typography, and English, Spanish, and Portuguese (Brazil) localization.
-- **Privacy by Design**: No `INTERNET` permission in release, no `AccessibilityService`, no `QUERY_ALL_PACKAGES`, no accounts, no ads, no analytics, and `android:allowBackup="false"`.
-- **Process-Isolated Monitoring**: Lightweight native `:monitor` process allows Android to reclaim Flutter UI memory when closed.
+- **Themes & Localization**: System / Light / Dark themes, mineral pause backgrounds, bundled `Plus Jakarta Sans` typography, and English, Spanish, and Portuguese (Brazil).
+- **Privacy**: No `INTERNET` permission in release, no `AccessibilityService`, no `QUERY_ALL_PACKAGES`, no accounts, no ads, no analytics, and `android:allowBackup="false"`.
+- **Process-Isolated Monitoring**: Native `:monitor` process allows Android to reclaim Flutter UI memory when closed.
 
 ## Permissions
 
@@ -30,7 +30,7 @@ A Flutter + native Kotlin Android app that interrupts automatic app opening with
 
 ### Prerequisites
 
-- Flutter SDK `3.50.1+` / Dart `3.14.0+`
+- Flutter SDK `3.50.1+` / Dart `3.13.0+`
 - JDK 17
 - Android SDK (`minSdk 24`, `targetSdk 36`, `compileSdk 37`)
 - Android device or emulator
@@ -69,10 +69,10 @@ Release builds require `android/key.properties` (see [docs/play-store.md](docs/p
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md) — Process isolation, `MonitorConfig.kt`, MethodChannel, onboarding UX, theming, i18n, and website setup.
-- [docs/play-store.md](docs/play-store.md) — Play Console status, release signing, graphic assets, declarations, and EN/ES/PT listing copy.
-- [docs/backlog.md](docs/backlog.md) — Post-`v1.0.0` roadmap and tester feedback priorities.
-- [AGENTS.md](AGENTS.md) — Concise guide for coding agents.
+- [docs/architecture.md](docs/architecture.md): Process isolation, `MonitorConfig.kt`, MethodChannel, onboarding UX, theming, i18n, and website setup.
+- [docs/play-store.md](docs/play-store.md): Play Console status, release signing, graphic assets, declarations, and EN/ES/PT listing copy.
+- [docs/backlog.md](docs/backlog.md): Post-`v1.0.1` roadmap and tester feedback priorities.
+- [AGENTS.md](AGENTS.md): Guide for coding agents.
 
 ## License
 

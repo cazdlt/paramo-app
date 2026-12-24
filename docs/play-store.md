@@ -1,14 +1,14 @@
-# Google Play Store — Páramo
+# Google Play Store: Páramo
 
 Single source of truth for release packaging, Play Console status, declarations, assets, and store listing copy.
 
 ## Current Status
 
 - **Package:** `com.kolibrika.paramo`
-- **Current version (`pubspec.yaml`):** `1.0.0+1`
+- **Current version (`pubspec.yaml`):** `1.0.1+2`
 - **Android SDKs:** `minSdk 24` / `targetSdk 36` / `compileSdk 37`
 - **Release `INTERNET` permission:** None (only present in Flutter's `debug`/`profile` manifests)
-- **Play Console track:** **Closed testing** — submitted on 22 Dec 2026 (*In review*)
+- **Play Console track:** **Closed testing**, `1.0.0+1` submitted on 22 Dec 2026 (*In review*)
 
 ## Metadata
 
@@ -28,7 +28,7 @@ Single source of truth for release packaging, Play Console status, declarations,
 Release builds require `android/key.properties` (gitignored) and `android/app/release.keystore` (gitignored). AGP fails explicitly if `key.properties` is missing. R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) is enabled.
 
 ```bash
-# Build signed .aab + .apk and update store_assets/app-release.aab symlink
+# Build signed .aab + .apk, verify with jarsigner/apksigner, and update store_assets/app-release.aab symlink
 ./scripts/build_release.sh
 
 # Build only the .aab
@@ -102,7 +102,7 @@ Displays the mindful pause/expiration overlays and the brief non-interactive flo
 
 ## Store Listing Copy
 
-### English (`en-US` — default)
+### English (`en-US`, default)
 
 **Title (27 / 30)**
 ```text

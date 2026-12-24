@@ -1,4 +1,4 @@
-# Páramo — Architecture
+# Páramo: Architecture
 
 Technical reference for Páramo's Flutter + native Kotlin Android architecture.
 
@@ -7,18 +7,20 @@ Technical reference for Páramo's Flutter + native Kotlin Android architecture.
 Páramo splits execution into two Android processes so the OS can reclaim the Flutter engine memory when the UI is closed:
 
 - **Main process (Flutter UI)**: `lib/` handles onboarding, permissions, app selection, settings (via `SettingsRepository`), and local stats views. Writes settings to `FlutterSharedPreferences`, then calls `syncConfig` to update `monitor_config.json` atomically and notify `:monitor`.
+  - Shared UI modules include `lib/widgets/permissions_hints.dart` (permission guide cards and steps) and `lib/widgets/settings/` (`settings_core_sections.dart`, `pause_customization_section.dart`, `settings_collapsible_card.dart`).
+  - App icon file paths are stored separately in `MonitorSettings.iconPaths` (`app_icon_paths` key) instead of inside `monitor_config.json`.
   - Kotlin bridge: `MainActivity.kt` (MethodChannel host, launchable app query on background executor, `96x96` PNG icon `LruCache`, stats queries).
 - **Isolated `:monitor` process (Kotlin native)**: declared with `android:process=":monitor"` in `AndroidManifest.xml`:
-  - `AppMonitorService.kt` — `specialUse` foreground service, adaptive polling, native chronometer notification, `AlarmManager` scheduling.
-  - `SessionManager.kt` — tracks active/paused session state, expiry, and usage flushing across monitored apps.
-  - `BasePauseActivity.kt` — shared base activity for the full-screen native pause overlays.
-  - `DelayActivity.kt` — full-screen mindful breathing pause overlay.
-  - `TimeExpiredActivity.kt` — full-screen session expiration overlay.
-  - `PauseScreenStyle.kt` — shared radial gradient background, luminance-based contrast, pill `RippleDrawable` buttons, and `BreathingHaloView` (`Canvas`).
-  - `SessionSwitchPill.kt` — brief non-interactive floating pill reminder when switching apps during an active session.
-  - `StatsDatabase.kt` — local SQLite database (`mindful_stats.db`) recording pauses, avoided opens, and session usage history.
-  - `TimeExpirationReceiver.kt` — `BroadcastReceiver` triggered by `AlarmManager` when a session expires.
-  - `BootReceiver.kt` — resumes monitoring on `BOOT_COMPLETED` / `QUICKBOOT_POWERON` if `isMonitoring` is enabled.
+  - `AppMonitorService.kt`: `specialUse` foreground service, adaptive polling, native chronometer notification, `AlarmManager` scheduling.
+  - `SessionManager.kt`: tracks active/paused session state, expiry, and usage flushing across monitored apps.
+  - `BasePauseActivity.kt`: shared base activity for the full-screen native pause overlays.
+  - `DelayActivity.kt`: full-screen breathing pause overlay.
+  - `TimeExpiredActivity.kt`: full-screen session expiration overlay.
+  - `PauseScreenStyle.kt`: shared radial gradient background, luminance-based contrast, pill `RippleDrawable` buttons, and `BreathingHaloView` (`Canvas`).
+  - `SessionSwitchPill.kt`: brief non-interactive floating pill reminder when switching apps during an active session.
+  - `StatsDatabase.kt`: local SQLite database (`mindful_stats.db`) recording pauses, avoided opens, and session usage history.
+  - `TimeExpirationReceiver.kt`: `BroadcastReceiver` triggered by `AlarmManager` when a session expires.
+  - `BootReceiver.kt`: resumes monitoring on `BOOT_COMPLETED` / `QUICKBOOT_POWERON` if `isMonitoring` is enabled.
 - **Shared config**: `MonitorConfig.kt` is used by both processes to read/write `filesDir/monitor_config.json`.
 
 ## Cross-Process Config (`MonitorConfig.kt`)
@@ -94,7 +96,7 @@ Flow: `IntroScreen` → `PermissionsBridgeScreen` → `PermissionsScreen` → `A
 - **Exact alarms**: Uses `SCHEDULE_EXACT_ALARM` with runtime `canScheduleExactAlarms()` check and fallback to `setAndAllowWhileIdle`.
 - **Service type & icon**: `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` (`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` declared) and monochrome vector notification icon `res/drawable/ic_stat_paramo.xml`.
 - **Persistence & lifecycle**: `START_STICKY` in `onStartCommand` and `BootReceiver` resume monitoring after reboot. `DelayActivity` and `TimeExpiredActivity` stop `BreathingHaloView` animations and finish in `onStop`.
-- **Release shrinking**: R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`); `android/app/proguard-rules.pro` keeps only the 6 Android entry points and strips `Log.v`/`Log.d`.
+- **Release shrinking & signing**: R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`); `android/app/proguard-rules.pro` keeps only the 6 Android entry points and strips `Log.v`/`Log.d`. `scripts/build_release.sh` verifies AAB signatures with `jarsigner` and APK signatures with `apksigner`.
 
 ## Design System & Theming
 

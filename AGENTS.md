@@ -1,4 +1,4 @@
-# AGENTS.md — Páramo
+# AGENTS.md: Páramo
 
 Flutter + native Kotlin Android app (`com.kolibrika.paramo`) for mindful app usage with breathing delays and configurable session time limits. API 24+ (`flutter.minSdkVersion`), `compileSdk` 37, `targetSdk` `flutter.targetSdkVersion` (36).
 
@@ -32,6 +32,6 @@ flutter analyze
 - App icon cache: `96×96` PNG (`4 MB` `LruCache` in `MainActivity`).
 
 ## Reference Docs (read when relevant)
-- [docs/architecture.md](docs/architecture.md) — `:monitor` process, `MonitorConfig.kt`, MethodChannel, session tracking, onboarding flow, theming, i18n, and `site/`.
-- [docs/play-store.md](docs/play-store.md) — Closed testing status, release signing, assets, Play Console declarations, and EN/ES/PT store listing copy.
-- [docs/backlog.md](docs/backlog.md) — Post-`v1.0.0` roadmap and tester feedback priorities.
+- [docs/architecture.md](docs/architecture.md): `:monitor` process, `MonitorConfig.kt`, MethodChannel, session tracking, onboarding flow, theming, i18n, and `site/`.
+- [docs/play-store.md](docs/play-store.md): Closed testing status, release signing, assets, Play Console declarations, and EN/ES/PT store listing copy.
+- [docs/backlog.md](docs/backlog.md): Post-`v1.0.1` roadmap and tester feedback priorities.
