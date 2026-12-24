@@ -92,10 +92,28 @@ void main() {
 
       expect(settings.selectedApps, isEmpty);
       expect(settings.appNames, isEmpty);
+      expect(settings.iconPaths, isEmpty);
       expect(
         settings.timeLimitOptions,
         SettingsRepository.defaultTimeLimitOptions,
       );
+    });
+
+    test('migrates legacy _icon entries out of appNames into iconPaths', () async {
+      SharedPreferences.setMockInitialValues({
+        SettingsRepository.appNamesKey:
+            '{"com.instagram.android":"Instagram","com.instagram.android_icon":"/tmp/ig.png","com.reddit.frontpage_icon":"/tmp/old.png"}',
+        SettingsRepository.iconPathsKey:
+            '{"com.reddit.frontpage":"/tmp/new.png"}',
+      });
+
+      final settings = await SettingsRepository.load();
+
+      expect(settings.appNames, {'com.instagram.android': 'Instagram'});
+      expect(settings.iconPaths, {
+        'com.instagram.android': '/tmp/ig.png',
+        'com.reddit.frontpage': '/tmp/new.png',
+      });
     });
 
     test('clamps delaySeconds and normalizes timeLimitOptions', () async {

@@ -10,6 +10,7 @@ import '../utils/icon_storage.dart';
 class AppSelectionScreen extends StatefulWidget {
   final List<String> selectedApps;
   final Map<String, String> appNames;
+  final Map<String, String> iconPaths;
   final bool isOnboarding;
   final void Function(String? firstAppName)? onOnboardingComplete;
 
@@ -17,6 +18,7 @@ class AppSelectionScreen extends StatefulWidget {
     super.key,
     required this.selectedApps,
     this.appNames = const {},
+    this.iconPaths = const {},
     this.isOnboarding = false,
     this.onOnboardingComplete,
   });
@@ -41,7 +43,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
   List<LaunchableApp> _filteredApps = [];
   List<LaunchableApp> _suggestedApps = [];
   Set<String> _selectedPackages = {};
-  Map<String, String> _appNames = {};
+  Map<String, String> _iconPaths = {};
   bool _isLoading = true;
   bool _isSaving = false;
   String _searchQuery = '';
@@ -51,7 +53,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
   void initState() {
     super.initState();
     _selectedPackages = Set.from(widget.selectedApps);
-    _appNames = Map.from(widget.appNames);
+    _iconPaths = Map.from(widget.iconPaths);
     _loadInstalledApps();
   }
 
@@ -126,14 +128,15 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       await IconStorage.cleanupUnusedIcons(_selectedPackages);
 
       final updatedAppNames = <String, String>{};
+      final updatedIconPaths = <String, String>{};
       String? firstAppName;
       for (final app in _installedApps) {
         if (_selectedPackages.contains(app.packageName)) {
           firstAppName ??= app.name;
           updatedAppNames[app.packageName] = app.name;
-          final existingIcon = _appNames['${app.packageName}_icon'];
+          final existingIcon = _iconPaths[app.packageName];
           if (existingIcon != null && existingIcon.isNotEmpty) {
-            updatedAppNames['${app.packageName}_icon'] = existingIcon;
+            updatedIconPaths[app.packageName] = existingIcon;
           } else {
             final iconBytes = await AppMonitorService.getAppIcon(
               app.packageName,
@@ -143,7 +146,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
                 app.packageName,
                 iconBytes,
               );
-              updatedAppNames['${app.packageName}_icon'] = path;
+              updatedIconPaths[app.packageName] = path;
             }
           }
         }
@@ -154,6 +157,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
         await SettingsRepository.saveSelectedApps(
           _selectedPackages.toList(),
           updatedAppNames,
+          iconPaths: updatedIconPaths,
         );
         await SettingsRepository.ensureOnboardingDefaults();
         await SettingsRepository.setIsMonitoring(true);
@@ -168,6 +172,7 @@ class _AppSelectionScreenState extends State<AppSelectionScreen> {
       Navigator.pop(context, {
         'selectedApps': _selectedPackages.toList(),
         'appNames': updatedAppNames,
+        'iconPaths': updatedIconPaths,
       });
     } finally {
       if (mounted) {

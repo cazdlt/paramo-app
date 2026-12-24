@@ -296,4 +296,75 @@ class SessionManagerTest {
             actions
         )
     }
+
+    @Test
+    fun timeLimitExtendedCreatesNewSessionAndIgnoresInvalidInputs() {
+        val manager = SessionManager()
+        val config = baseConfig()
+
+        assertTrue(manager.onTimeLimitExtended(null, "Instagram", 5, config, 10_000L).isEmpty())
+        assertTrue(manager.onTimeLimitExtended(appA, "Instagram", 0, config, 10_000L).isEmpty())
+        assertNull(manager.currentSession)
+
+        val actions = manager.onTimeLimitExtended(appA, null, 3, config, 20_000L)
+        val session = manager.currentSession
+        assertNotNull(session)
+        assertEquals("Instagram", session!!.appName)
+        assertEquals(200_000L, session.expiresAtMillis)
+        assertEquals(
+            listOf(
+                SessionAction.RecordLimitExtended(appA, "Instagram", 20_000L),
+                SessionAction.ScheduleExpirationAlarm(200_000L),
+                SessionAction.UpdateNotification
+            ),
+            actions
+        )
+    }
+
+    @Test
+    fun clearDelayStateAllowsRetriggeringDelayScreen() {
+        val manager = SessionManager()
+        val config = baseConfig()
+
+        manager.onForegroundAppChanged(appA, config, 1_000L, true)
+        assertTrue(manager.isDelayScreenActive)
+
+        manager.clearDelayState()
+        assertFalse(manager.isDelayScreenActive)
+
+        val retryActions = manager.onForegroundAppChanged(appA, config, 2_000L, true)
+        assertEquals(listOf(SessionAction.ShowDelayScreen(appA)), retryActions)
+    }
+
+    @Test
+    fun monitoringDisabledOrLockedDeviceDoesNotTriggerDelayScreen() {
+        val manager = SessionManager()
+        val disabledConfig = baseConfig().copy(isMonitoring = false)
+
+        assertTrue(manager.onForegroundAppChanged(appA, disabledConfig, 1_000L, true).isEmpty())
+        assertFalse(manager.isDelayScreenActive)
+
+        val lockedActions = manager.onForegroundAppChanged(appA, baseConfig(), 2_000L, false)
+        assertTrue(lockedActions.isEmpty())
+        assertFalse(manager.isDelayScreenActive)
+    }
+
+    @Test
+    fun userUnlockedClearsSessionWhenExpiredWhileLocked() {
+        val manager = SessionManager()
+        val config = baseConfig(pauseTimerOnLeave = false)
+
+        manager.onDelayFinished(appA, "Instagram", 2, false, 5_000L, config, 10_000L)
+        manager.onScreenOff(config, 40_000L)
+
+        val actions = manager.onUserUnlocked(200_000L)
+        assertNull(manager.currentSession)
+        assertEquals(
+            listOf(
+                SessionAction.CancelExpirationAlarm,
+                SessionAction.UpdateNotification
+            ),
+            actions
+        )
+    }
 }

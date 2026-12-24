@@ -7,9 +7,9 @@ import '../widgets/app_icon_badge.dart';
 import '../widgets/section_header.dart';
 
 class StatsScreen extends StatefulWidget {
-  final Map<String, String> appNames;
+  final Map<String, String> iconPaths;
 
-  const StatsScreen({super.key, required this.appNames});
+  const StatsScreen({super.key, this.iconPaths = const {}});
 
   @override
   State<StatsScreen> createState() => _StatsScreenState();
@@ -613,7 +613,7 @@ class _StatsScreenState extends State<StatsScreen> {
           Row(
             children: [
               AppIconBadge(
-                iconPath: widget.appNames['${app.packageName}_icon'],
+                iconPath: widget.iconPaths[app.packageName],
                 size: 32,
                 iconSize: 18,
               ),

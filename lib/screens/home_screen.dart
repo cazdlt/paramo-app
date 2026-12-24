@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> _selectedApps = [];
   Map<String, String> _appNames = {};
+  Map<String, String> _iconPaths = {};
   int _delaySeconds = 5;
   String? _mindfulMessage;
   Color _backgroundColor = AppTheme.defaultPauseColor;
@@ -105,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _selectedApps = settings.selectedApps;
       _appNames = settings.appNames;
+      _iconPaths = settings.iconPaths;
       _delaySeconds = settings.delaySeconds;
       _mindfulMessage = settings.mindfulMessage;
       _backgroundColor = settings.backgroundColor;
@@ -137,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MonitorSettings(
         selectedApps: _selectedApps,
         appNames: _appNames,
+        iconPaths: _iconPaths,
         delaySeconds: _delaySeconds,
         mindfulMessage: _mindfulMessage,
         backgroundColor: _backgroundColor,
@@ -208,6 +211,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (context) => AppSelectionScreen(
           selectedApps: _selectedApps,
           appNames: _appNames,
+          iconPaths: _iconPaths,
         ),
       ),
     );
@@ -215,9 +219,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (result != null && result is Map<String, dynamic>) {
       final nextApps = List<String>.from(result['selectedApps']);
       final nextNames = Map<String, String>.from(result['appNames']);
+      final nextIcons = result['iconPaths'] != null
+          ? Map<String, String>.from(result['iconPaths'] as Map)
+          : _iconPaths;
       setState(() {
         _selectedApps = nextApps;
         _appNames = nextNames;
+        _iconPaths = nextIcons;
       });
       await _saveSettings();
     }
@@ -239,6 +247,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         builder: (context) => SettingsScreen(
           selectedApps: _selectedApps,
           appNames: _appNames,
+          iconPaths: _iconPaths,
           delaySeconds: _delaySeconds,
           mindfulMessage: effectiveMindful,
           backgroundColor: _backgroundColor,
@@ -257,6 +266,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (result['appNames'] != null) {
           _appNames = Map<String, String>.from(result['appNames'] as Map);
         }
+        if (result['iconPaths'] != null) {
+          _iconPaths = Map<String, String>.from(result['iconPaths'] as Map);
+        }
         _delaySeconds = result['delaySeconds'] as int;
         _mindfulMessage = result['mindfulMessage'] as String;
         _backgroundColor = result['backgroundColor'] as Color;
@@ -274,7 +286,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => StatsScreen(appNames: _appNames),
+        builder: (context) => StatsScreen(iconPaths: _iconPaths),
       ),
     );
     await _loadTodayStats();
@@ -604,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppIconBadge(
-                iconPath: _appNames['${packageName}_icon'],
+                iconPath: _iconPaths[packageName],
                 size: 28,
                 iconSize: 16,
               ),

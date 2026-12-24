@@ -78,29 +78,7 @@ class StatsDatabase private constructor(context: Context) :
     }
 
     fun queryStats(sinceMillis: Long): Map<String, Any> {
-        var avoidedCount = 0
-        var continuedCount = 0
-        var mindfulPauseMs = 0L
-        var appUsageMs = 0L
-        var limitRespectedCount = 0
-        var limitExtendedCount = 0
-
-        val hourAttempts = IntArray(24)
-        val slotAttempts = IntArray(4)
-        val slotAvoided = IntArray(4)
-
-        data class AppAccumulator(
-            val packageName: String,
-            var appName: String,
-            var avoidedCount: Int = 0,
-            var continuedCount: Int = 0,
-            var mindfulPauseMs: Long = 0L,
-            var usageMs: Long = 0L,
-            var limitRespectedCount: Int = 0,
-            var limitExtendedCount: Int = 0
-        )
-
-        val appMap = LinkedHashMap<String, AppAccumulator>()
+        val events = ArrayList<StatsEventRecord>()
 
         try {
             val db = readableDatabase
@@ -117,112 +95,22 @@ class StatsDatabase private constructor(context: Context) :
                 "timestamp ASC"
             ).use { cursor ->
                 while (cursor.moveToNext()) {
-                    val hour = cursor.getInt(0).coerceIn(0, 23)
-                    val pkg = cursor.getString(1)
-                    val name = cursor.getString(2)
-                    val type = cursor.getString(3)
-                    val duration = cursor.getLong(4).coerceAtLeast(0L)
-
-                    val acc = appMap.getOrPut(pkg) { AppAccumulator(pkg, name) }
-                    if (name.isNotEmpty()) {
-                        acc.appName = name
-                    }
-
-                    val slotIndex = slotIndexForHour(hour)
-
-                    when (type) {
-                        EVENT_PAUSE_AVOIDED -> {
-                            avoidedCount++
-                            mindfulPauseMs += duration
-                            acc.avoidedCount++
-                            acc.mindfulPauseMs += duration
-                            hourAttempts[hour]++
-                            slotAttempts[slotIndex]++
-                            slotAvoided[slotIndex]++
-                        }
-
-                        EVENT_PAUSE_CONTINUED -> {
-                            continuedCount++
-                            mindfulPauseMs += duration
-                            acc.continuedCount++
-                            acc.mindfulPauseMs += duration
-                            hourAttempts[hour]++
-                            slotAttempts[slotIndex]++
-                        }
-
-                        EVENT_SESSION_USAGE -> {
-                            appUsageMs += duration
-                            acc.usageMs += duration
-                        }
-
-                        EVENT_LIMIT_RESPECTED -> {
-                            limitRespectedCount++
-                            acc.limitRespectedCount++
-                        }
-
-                        EVENT_LIMIT_EXTENDED -> {
-                            limitExtendedCount++
-                            acc.limitExtendedCount++
-                        }
-                    }
+                    events.add(
+                        StatsEventRecord(
+                            hourOfDay = cursor.getInt(0),
+                            packageName = cursor.getString(1),
+                            appName = cursor.getString(2),
+                            eventType = cursor.getString(3),
+                            durationMs = cursor.getLong(4)
+                        )
+                    )
                 }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to query stats: ${e.message}")
         }
 
-        var peakHour = -1
-        var peakHourAttempts = 0
-        for (h in 0 until 24) {
-            if (hourAttempts[h] > peakHourAttempts) {
-                peakHourAttempts = hourAttempts[h]
-                peakHour = h
-            }
-        }
-
-        val appsList = appMap.values
-            .sortedWith(
-                compareByDescending<AppAccumulator> { it.avoidedCount + it.continuedCount }
-                    .thenByDescending { it.usageMs }
-                    .thenBy { it.appName.lowercase() }
-            )
-            .map { acc ->
-                mapOf(
-                    "packageName" to acc.packageName,
-                    "appName" to acc.appName,
-                    "avoidedCount" to acc.avoidedCount,
-                    "continuedCount" to acc.continuedCount,
-                    "mindfulPauseMs" to acc.mindfulPauseMs,
-                    "usageMs" to acc.usageMs,
-                    "limitRespectedCount" to acc.limitRespectedCount,
-                    "limitExtendedCount" to acc.limitExtendedCount
-                )
-            }
-
-        val slotKeys = arrayOf("morning", "afternoon", "evening", "night")
-        val timeSlots = ArrayList<Map<String, Any>>(4)
-        for (i in 0 until 4) {
-            timeSlots.add(
-                mapOf(
-                    "slot" to slotKeys[i],
-                    "attempts" to slotAttempts[i],
-                    "avoided" to slotAvoided[i]
-                )
-            )
-        }
-
-        return mapOf(
-            "avoidedCount" to avoidedCount,
-            "continuedCount" to continuedCount,
-            "mindfulPauseMs" to mindfulPauseMs,
-            "appUsageMs" to appUsageMs,
-            "limitRespectedCount" to limitRespectedCount,
-            "limitExtendedCount" to limitExtendedCount,
-            "peakHour" to peakHour,
-            "peakHourAttempts" to peakHourAttempts,
-            "timeSlots" to timeSlots,
-            "apps" to appsList
-        )
+        return aggregateStatsEvents(events)
     }
 
     fun clearAll() {
@@ -233,14 +121,13 @@ class StatsDatabase private constructor(context: Context) :
         }
     }
 
-    private fun slotIndexForHour(hour: Int): Int {
-        return when (hour) {
-            in 6..11 -> 0
-            in 12..17 -> 1
-            in 18..23 -> 2
-            else -> 3
-        }
-    }
+    internal data class StatsEventRecord(
+        val hourOfDay: Int,
+        val packageName: String,
+        val appName: String,
+        val eventType: String,
+        val durationMs: Long = 0L
+    )
 
     companion object {
         private const val TAG = "StatsDatabase"
@@ -258,6 +145,144 @@ class StatsDatabase private constructor(context: Context) :
 
         @Volatile
         private var instance: StatsDatabase? = null
+
+        internal fun slotIndexForHour(hour: Int): Int {
+            return when (hour) {
+                in 6..11 -> 0
+                in 12..17 -> 1
+                in 18..23 -> 2
+                else -> 3
+            }
+        }
+
+        internal fun aggregateStatsEvents(events: Iterable<StatsEventRecord>): Map<String, Any> {
+            var avoidedCount = 0
+            var continuedCount = 0
+            var mindfulPauseMs = 0L
+            var appUsageMs = 0L
+            var limitRespectedCount = 0
+            var limitExtendedCount = 0
+
+            val hourAttempts = IntArray(24)
+            val slotAttempts = IntArray(4)
+            val slotAvoided = IntArray(4)
+
+            data class AppAccumulator(
+                val packageName: String,
+                var appName: String,
+                var avoidedCount: Int = 0,
+                var continuedCount: Int = 0,
+                var mindfulPauseMs: Long = 0L,
+                var usageMs: Long = 0L,
+                var limitRespectedCount: Int = 0,
+                var limitExtendedCount: Int = 0
+            )
+
+            val appMap = LinkedHashMap<String, AppAccumulator>()
+
+            for (event in events) {
+                val hour = event.hourOfDay.coerceIn(0, 23)
+                val duration = event.durationMs.coerceAtLeast(0L)
+
+                val acc = appMap.getOrPut(event.packageName) {
+                    AppAccumulator(event.packageName, event.appName)
+                }
+                if (event.appName.isNotEmpty()) {
+                    acc.appName = event.appName
+                }
+
+                val slotIndex = slotIndexForHour(hour)
+
+                when (event.eventType) {
+                    EVENT_PAUSE_AVOIDED -> {
+                        avoidedCount++
+                        mindfulPauseMs += duration
+                        acc.avoidedCount++
+                        acc.mindfulPauseMs += duration
+                        hourAttempts[hour]++
+                        slotAttempts[slotIndex]++
+                        slotAvoided[slotIndex]++
+                    }
+
+                    EVENT_PAUSE_CONTINUED -> {
+                        continuedCount++
+                        mindfulPauseMs += duration
+                        acc.continuedCount++
+                        acc.mindfulPauseMs += duration
+                        hourAttempts[hour]++
+                        slotAttempts[slotIndex]++
+                    }
+
+                    EVENT_SESSION_USAGE -> {
+                        appUsageMs += duration
+                        acc.usageMs += duration
+                    }
+
+                    EVENT_LIMIT_RESPECTED -> {
+                        limitRespectedCount++
+                        acc.limitRespectedCount++
+                    }
+
+                    EVENT_LIMIT_EXTENDED -> {
+                        limitExtendedCount++
+                        acc.limitExtendedCount++
+                    }
+                }
+            }
+
+            var peakHour = -1
+            var peakHourAttempts = 0
+            for (h in 0 until 24) {
+                if (hourAttempts[h] > peakHourAttempts) {
+                    peakHourAttempts = hourAttempts[h]
+                    peakHour = h
+                }
+            }
+
+            val appsList = appMap.values
+                .sortedWith(
+                    compareByDescending<AppAccumulator> { it.avoidedCount + it.continuedCount }
+                        .thenByDescending { it.usageMs }
+                        .thenBy { it.appName.lowercase() }
+                )
+                .map { acc ->
+                    mapOf(
+                        "packageName" to acc.packageName,
+                        "appName" to acc.appName,
+                        "avoidedCount" to acc.avoidedCount,
+                        "continuedCount" to acc.continuedCount,
+                        "mindfulPauseMs" to acc.mindfulPauseMs,
+                        "usageMs" to acc.usageMs,
+                        "limitRespectedCount" to acc.limitRespectedCount,
+                        "limitExtendedCount" to acc.limitExtendedCount
+                    )
+                }
+
+            val slotKeys = arrayOf("morning", "afternoon", "evening", "night")
+            val timeSlots = ArrayList<Map<String, Any>>(4)
+            for (i in 0 until 4) {
+                timeSlots.add(
+                    mapOf(
+                        "slot" to slotKeys[i],
+                        "attempts" to slotAttempts[i],
+                        "avoided" to slotAvoided[i]
+                    )
+                )
+            }
+
+            return mapOf(
+                "avoidedCount" to avoidedCount,
+                "continuedCount" to continuedCount,
+                "mindfulPauseMs" to mindfulPauseMs,
+                "appUsageMs" to appUsageMs,
+                "limitRespectedCount" to limitRespectedCount,
+                "limitExtendedCount" to limitExtendedCount,
+                "peakHour" to peakHour,
+                "peakHourAttempts" to peakHourAttempts,
+                "timeSlots" to timeSlots,
+                "apps" to appsList
+            )
+        }
 
         fun getInstance(context: Context): StatsDatabase {
             return instance ?: synchronized(this) {

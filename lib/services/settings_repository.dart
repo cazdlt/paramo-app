@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 class MonitorSettings {
   final List<String> selectedApps;
   final Map<String, String> appNames;
+  final Map<String, String> iconPaths;
   final int delaySeconds;
   final String? mindfulMessage;
   final Color backgroundColor;
@@ -19,6 +20,7 @@ class MonitorSettings {
   const MonitorSettings({
     this.selectedApps = const [],
     this.appNames = const {},
+    this.iconPaths = const {},
     this.delaySeconds = SettingsRepository.defaultDelaySeconds,
     this.mindfulMessage,
     this.backgroundColor = AppTheme.defaultPauseColor,
@@ -34,6 +36,7 @@ class MonitorSettings {
 class SettingsRepository {
   static const String selectedAppsKey = 'selected_apps';
   static const String appNamesKey = 'app_names';
+  static const String iconPathsKey = 'app_icon_paths';
   static const String delaySecondsKey = 'delay_seconds';
   static const String mindfulMessageKey = 'mindful_message';
   static const String backgroundColorKey = 'background_color';
@@ -70,7 +73,20 @@ class SettingsRepository {
   static Future<MonitorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final selectedApps = _decodeStringList(prefs.getString(selectedAppsKey));
-    final appNames = _decodeStringMap(prefs.getString(appNamesKey));
+    final rawAppNames = _decodeStringMap(prefs.getString(appNamesKey));
+    final storedIconPaths = _decodeStringMap(prefs.getString(iconPathsKey));
+    final appNames = <String, String>{};
+    final iconPaths = <String, String>{...storedIconPaths};
+    for (final entry in rawAppNames.entries) {
+      if (entry.key.endsWith('_icon')) {
+        final pkg = entry.key.substring(0, entry.key.length - 5);
+        if (pkg.isNotEmpty && entry.value.isNotEmpty) {
+          iconPaths.putIfAbsent(pkg, () => entry.value);
+        }
+      } else {
+        appNames[entry.key] = entry.value;
+      }
+    }
     final rawDelay = prefs.getInt(delaySecondsKey) ?? defaultDelaySeconds;
     final delaySeconds = normalizeDelaySeconds(rawDelay);
     final mindfulMessage = prefs.getString(mindfulMessageKey);
@@ -90,6 +106,7 @@ class SettingsRepository {
     return MonitorSettings(
       selectedApps: selectedApps,
       appNames: appNames,
+      iconPaths: iconPaths,
       delaySeconds: delaySeconds,
       mindfulMessage: mindfulMessage,
       backgroundColor: Color(backgroundColorValue),
@@ -115,6 +132,7 @@ class SettingsRepository {
 
     await prefs.setString(selectedAppsKey, json.encode(settings.selectedApps));
     await prefs.setString(appNamesKey, json.encode(settings.appNames));
+    await prefs.setString(iconPathsKey, json.encode(settings.iconPaths));
     await prefs.setInt(delaySecondsKey, normalizedDelay);
 
     final encodedMindful = _encodeMessage(
@@ -152,11 +170,13 @@ class SettingsRepository {
 
   static Future<void> saveSelectedApps(
     List<String> apps,
-    Map<String, String> appNames,
-  ) async {
+    Map<String, String> appNames, {
+    Map<String, String> iconPaths = const {},
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(selectedAppsKey, json.encode(apps));
     await prefs.setString(appNamesKey, json.encode(appNames));
+    await prefs.setString(iconPathsKey, json.encode(iconPaths));
   }
 
   static Future<void> ensureOnboardingDefaults() async {
