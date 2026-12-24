@@ -1,4 +1,17 @@
 (function () {
+  var langs = { "/": "en", "/es/": "es", "/pt/": "pt" };
+  document.querySelectorAll(".lang-switch a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      var lang = langs[link.getAttribute("href")];
+      if (!lang) return;
+      try {
+        window.localStorage.setItem("paramo_lang", lang);
+      } catch (e) {}
+    });
+  });
+})();
+
+(function () {
   var root = document.querySelector("[data-breath-demo]");
   if (!root) return;
 

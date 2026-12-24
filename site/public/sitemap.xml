@@ -2,22 +2,22 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://paramo.kolibrika.com/</loc>
+    <loc>https://paramo.kolibrika.com/es/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://paramo.kolibrika.com/pt/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://paramo.kolibrika.com/"/>
   </url>
   <url>
-    <loc>https://paramo.kolibrika.com/en/</loc>
+    <loc>https://paramo.kolibrika.com/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://paramo.kolibrika.com/pt/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://paramo.kolibrika.com/"/>
   </url>
@@ -26,8 +26,8 @@
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://paramo.kolibrika.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://paramo.kolibrika.com/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://paramo.kolibrika.com/pt/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://paramo.kolibrika.com/"/>
   </url>
