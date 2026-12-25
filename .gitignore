@@ -46,8 +46,10 @@ app.*.map.json
 /android/app/release
 release.keystore
 
-# Cloudflare Wrangler
+# Cloudflare
 .wrangler/
+.cloudflare/
+node_modules/
 
 # Local release bundle symlink
 store_assets/*.aab

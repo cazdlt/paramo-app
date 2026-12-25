@@ -112,9 +112,17 @@ Flow: `IntroScreen` → `PermissionsBridgeScreen` → `PermissionsScreen` → `A
 
 ## Website & Privacy Policy
 
-Static assets hosted on Cloudflare Workers Static Assets (`paramo-site`), source in `site/public/` and `site/wrangler.jsonc` (no JS Worker):
+Static assets hosted on Cloudflare Workers Static Assets (`paramo-site`) under the `strtchy` account (`b25c7dbb5cdb59a9efeb93291b28b094`, not `Cazdlt@gmail.com's Account`). Source is in `site/public/`, configured via `site/cloudflare.config.ts` and `site/wrangler.config.ts` (no JS Worker):
 
 - Landing: `https://paramo.kolibrika.com/` (EN default with browser language auto-detect), `/es` (ES), `/pt` (PT-BR); `/en` redirects 301 to `/`.
 - Privacy Policy: `https://paramo.kolibrika.com/privacy` (ES), `/privacy/en` (EN), `/privacy/pt` (PT-BR)
+
+Deploy from `site/` with `cf` (pass `CLOUDFLARE_ACCOUNT_ID` in the shell rather than hardcoding it in `package.json`):
+
+```bash
+cd site && CLOUDFLARE_ACCOUNT_ID=b25c7dbb5cdb59a9efeb93291b28b094 npm run deploy
+```
+
+Always pass `CLOUDFLARE_ACCOUNT_ID` (or configure a dedicated `cf` profile) so the deploy targets `strtchy` instead of creating a duplicate Worker in the other account. `site/package.json` holds only local `devDependencies` (`cf`, `wrangler`, `typescript`); only `site/public/` is uploaded. On macOS Homebrew, install the CLI with `brew install cloudflare-cli` (not `brew install cf`, which is an unrelated timestamp tool).
 
 Keep `/privacy*` aligned with `AndroidManifest.xml` (currently `<queries>`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`, no `INTERNET` in release, `android:allowBackup="false"`).

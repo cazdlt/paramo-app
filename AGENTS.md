@@ -20,6 +20,7 @@ flutter analyze
 - **Privacy / Manifest**: No `INTERNET` permission in release, `<queries>` instead of `QUERY_ALL_PACKAGES`, `android:allowBackup="false"`, `FOREGROUND_SERVICE_TYPE_SPECIAL_USE`, optional `POST_NOTIFICATIONS` / `SCHEDULE_EXACT_ALARM`.
 - **Localization**: Every user-facing string must be updated in `en`, `es`, and `pt` (`lib/l10n/app_*.arb` + `android/app/src/main/res/values*/strings.xml`).
 - **Release builds**: Require `android/key.properties` (gitignored); R8 minification and resource shrinking are enabled.
+- **Cloudflare (`site/`)**: Migrated to `cf` (`site/cloudflare.config.ts` + `site/wrangler.config.ts`). Deploy from `site/` with `CLOUDFLARE_ACCOUNT_ID=b25c7dbb5cdb59a9efeb93291b28b094 npm run deploy` (never hardcode the account ID in `package.json`, and never deploy without targeting `strtchy`). On Homebrew, `cf` is installed via `brew install cloudflare-cli` (not `brew install cf`).
 
 ## Code Conventions
 - **Dart**: camelCase variables, PascalCase classes, `StatefulWidget` with `setState()`, `package:material_ui/material_ui.dart`, Material 3, no comments.
