@@ -5,7 +5,7 @@ Single source of truth for release packaging, Play Console status, declarations,
 ## Current Status
 
 - **Package:** `com.kolibrika.paramo`
-- **Current version (`pubspec.yaml`):** `1.0.1+3`
+- **Current version (`pubspec.yaml`):** `1.0.1+4`
 - **Android SDKs:** `minSdk 24` / `targetSdk 36` / `compileSdk 37`
 - **Release `INTERNET` permission:** None (only present in Flutter's `debug`/`profile` manifests)
 - **Play Console track:** **Closed testing**, `1.0.0+1` submitted on 22 Dec 2026 (*In review*)

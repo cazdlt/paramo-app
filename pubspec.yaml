@@ -2,7 +2,7 @@ name: paramo
 description: "Mindful screen time with breathing delays and session time limits."
 publish_to: "none"
 
-version: 1.0.1+3
+version: 1.0.1+4
 
 environment:
   sdk: ^3.13.0
