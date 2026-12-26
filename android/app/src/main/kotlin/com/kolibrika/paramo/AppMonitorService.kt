@@ -397,7 +397,7 @@ class AppMonitorService : Service() {
             }
 
             val session = sessionManager.currentSession
-            val interval = if (sessionManager.isDelayScreenActive || (session != null && !session.isPaused)) {
+            val interval = if (sessionManager.isDelayScreenConfirmed || (session != null && !session.isPaused)) {
                 POLL_SESSION_INTERVAL_MS
             } else {
                 POLL_IDLE_INTERVAL_MS
@@ -429,6 +429,7 @@ class AppMonitorService : Service() {
             pendingCursorReset = false
             lastResumedEventTime = now - INITIAL_LOOKBACK_MS
             seenPackagesAtLastTime.clear()
+            Log.d(TAG, "Cursor reset, lookbackStart=$lastResumedEventTime")
         }
         val startTime = if (lastResumedEventTime > 0L) lastResumedEventTime else now - INITIAL_LOOKBACK_MS
         if (startTime >= now) {
@@ -486,8 +487,26 @@ class AppMonitorService : Service() {
         }
 
         val targetPkg = latestChangedPkg
-        if (targetPkg != null && targetPkg != packageName && isDeviceUnlockedAndInteractive()) {
-            mainHandler.post { onForegroundAppChanged(targetPkg) }
+        val unlocked = isDeviceUnlockedAndInteractive()
+        if (targetPkg != null) {
+            if (targetPkg != packageName && unlocked) {
+                Log.d(TAG, "Foreground changed: $targetPkg (eventTime=$lastResumedEventTime)")
+                mainHandler.post { onForegroundAppChanged(targetPkg) }
+            } else {
+                if (!unlocked && targetPkg != packageName) {
+                    lastForegroundPackage = null
+                }
+                Log.d(TAG, "Foreground skipped: $targetPkg (self=${targetPkg == packageName}, unlocked=$unlocked)")
+            }
+        } else if (unlocked) {
+            val currentPkg = lastForegroundPackage
+            if (currentPkg != null &&
+                currentPkg != packageName &&
+                sessionManager.shouldRetryUnconfirmedDelay(currentPkg, now)
+            ) {
+                Log.d(TAG, "Retrying unconfirmed delay screen for $currentPkg")
+                mainHandler.post { onForegroundAppChanged(currentPkg) }
+            }
         }
     }
 
@@ -586,13 +605,22 @@ class AppMonitorService : Service() {
 
     fun onForegroundAppChanged(packageName: String) {
         if (!isMonitoringActive || !config.isMonitoring) {
+            Log.d(TAG, "onForegroundAppChanged ignored: active=$isMonitoringActive, cfgMonitoring=${config.isMonitoring}")
             return
         }
+        val unlocked = isDeviceUnlockedAndInteractive()
+        val session = sessionManager.currentSession
         val actions = sessionManager.onForegroundAppChanged(
             packageName = packageName,
             config = config,
             now = System.currentTimeMillis(),
-            isDeviceUnlockedAndInteractive = isDeviceUnlockedAndInteractive()
+            isDeviceUnlockedAndInteractive = unlocked
+        )
+        Log.d(
+            TAG,
+            "onForegroundAppChanged: pkg=$packageName, monitored=${config.selectedApps.contains(packageName)}, " +
+                "delayActive=${sessionManager.isDelayScreenActive}, sessionPkg=${session?.packageName}, " +
+                "sessionPaused=${session?.isPaused}, unlocked=$unlocked, actions=${actions.size}"
         )
         executeSessionActions(actions)
     }
@@ -649,6 +677,10 @@ class AppMonitorService : Service() {
         if (!isOverlayPermissionGranted(this)) {
             isOverlayPermissionMissing = true
             sessionManager.clearDelayState()
+            if (lastForegroundPackage == packageName) {
+                lastForegroundPackage = null
+            }
+            Log.d(TAG, "showDelayScreen aborted: overlay permission missing for $packageName")
             updateNotification()
             return
         }
@@ -665,9 +697,13 @@ class AppMonitorService : Service() {
                 putExtra("backgroundColor", config.backgroundColor)
                 putExtra("timeLimitOptions", config.timeLimitOptions.toIntArray())
             }
+            Log.d(TAG, "showDelayScreen starting DelayActivity for $packageName")
             startActivity(intent)
         } catch (e: Exception) {
             sessionManager.clearDelayState()
+            if (lastForegroundPackage == packageName) {
+                lastForegroundPackage = null
+            }
             Log.e(TAG, "Error showing delay screen: ${e.message}")
         }
     }
@@ -695,6 +731,11 @@ class AppMonitorService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Error showing time expired screen: ${e.message}")
         }
+    }
+
+    fun onDelayScreenPresented(packageName: String?) {
+        Log.d(TAG, "DelayActivity presented for $packageName")
+        sessionManager.onDelayScreenPresented(packageName)
     }
 
     fun onDelayScreenInterrupted() {

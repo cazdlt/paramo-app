@@ -59,17 +59,43 @@ class SessionManager {
     var isDelayScreenActive: Boolean = false
         private set
 
+    @Volatile
+    var isDelayScreenConfirmed: Boolean = false
+        private set
+
     private var currentDelayPackage: String? = null
     private var delayScreenStartTime: Long = 0L
+    private var unconfirmedLaunchAttempts: Int = 0
 
     companion object {
         private const val DELAY_STUCK_TIMEOUT_MS = 60_000L
+        private const val DELAY_UNCONFIRMED_TIMEOUT_MS = 1_500L
+        private const val MAX_UNCONFIRMED_LAUNCH_ATTEMPTS = 3
     }
 
     @Synchronized
     fun clearDelayState() {
         isDelayScreenActive = false
+        isDelayScreenConfirmed = false
         currentDelayPackage = null
+        unconfirmedLaunchAttempts = 0
+    }
+
+    @Synchronized
+    fun onDelayScreenPresented(packageName: String?) {
+        if (isDelayScreenActive && (packageName == null || currentDelayPackage == packageName)) {
+            isDelayScreenConfirmed = true
+            unconfirmedLaunchAttempts = 0
+        }
+    }
+
+    @Synchronized
+    fun shouldRetryUnconfirmedDelay(packageName: String, now: Long): Boolean {
+        return isDelayScreenActive &&
+            !isDelayScreenConfirmed &&
+            currentDelayPackage == packageName &&
+            unconfirmedLaunchAttempts < MAX_UNCONFIRMED_LAUNCH_ATTEMPTS &&
+            (now - delayScreenStartTime) > DELAY_UNCONFIRMED_TIMEOUT_MS
     }
 
     @Synchronized
@@ -173,22 +199,38 @@ class SessionManager {
 
             if (isDelayScreenActive && currentDelayPackage != packageName) {
                 isDelayScreenActive = false
+                isDelayScreenConfirmed = false
+                unconfirmedLaunchAttempts = 0
             }
 
-            if (isDelayScreenActive && (now - delayScreenStartTime) > DELAY_STUCK_TIMEOUT_MS) {
+            val delayTimeoutMs = if (isDelayScreenConfirmed) {
+                DELAY_STUCK_TIMEOUT_MS
+            } else {
+                DELAY_UNCONFIRMED_TIMEOUT_MS
+            }
+            if (isDelayScreenActive && (now - delayScreenStartTime) > delayTimeoutMs) {
                 isDelayScreenActive = false
+                isDelayScreenConfirmed = false
             }
 
-            if (!isDelayScreenActive && !hasActiveTimeLimit && isDeviceUnlockedAndInteractive) {
+            if (!isDelayScreenActive &&
+                !hasActiveTimeLimit &&
+                isDeviceUnlockedAndInteractive &&
+                unconfirmedLaunchAttempts < MAX_UNCONFIRMED_LAUNCH_ATTEMPTS
+            ) {
                 isDelayScreenActive = true
+                isDelayScreenConfirmed = false
                 currentDelayPackage = packageName
                 delayScreenStartTime = now
+                unconfirmedLaunchAttempts += 1
                 actions.add(SessionAction.ShowDelayScreen(packageName))
             }
         } else {
-            if (isDelayScreenActive) {
+            if (isDelayScreenActive || unconfirmedLaunchAttempts > 0) {
                 isDelayScreenActive = false
+                isDelayScreenConfirmed = false
                 currentDelayPackage = null
+                unconfirmedLaunchAttempts = 0
             }
         }
 
@@ -207,7 +249,9 @@ class SessionManager {
     ): List<SessionAction> {
         val actions = mutableListOf<SessionAction>()
         isDelayScreenActive = false
+        isDelayScreenConfirmed = false
         currentDelayPackage = null
+        unconfirmedLaunchAttempts = 0
 
         if (packageName == null) {
             return actions
@@ -359,7 +403,9 @@ class SessionManager {
         actions.add(SessionAction.DismissSwitchPill)
         currentSession?.let { flushUsageInto(it, now, actions) }
         isDelayScreenActive = false
+        isDelayScreenConfirmed = false
         currentDelayPackage = null
+        unconfirmedLaunchAttempts = 0
         currentSession = null
         actions.add(SessionAction.CancelExpirationAlarm)
         return actions

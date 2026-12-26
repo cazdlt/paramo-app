@@ -367,4 +367,52 @@ class SessionManagerTest {
             actions
         )
     }
+
+    @Test
+    fun unconfirmedDelayLaunchRetriesUpToCapThenResetsOnLeave() {
+        val manager = SessionManager()
+        val config = baseConfig()
+
+        assertEquals(
+            listOf(SessionAction.ShowDelayScreen(appA)),
+            manager.onForegroundAppChanged(appA, config, 1_000L, true)
+        )
+        assertTrue(manager.isDelayScreenActive)
+        assertFalse(manager.isDelayScreenConfirmed)
+        assertFalse(manager.shouldRetryUnconfirmedDelay(appA, 2_000L))
+        assertTrue(manager.shouldRetryUnconfirmedDelay(appA, 2_600L))
+
+        assertEquals(
+            listOf(SessionAction.ShowDelayScreen(appA)),
+            manager.onForegroundAppChanged(appA, config, 2_600L, true)
+        )
+        assertTrue(manager.shouldRetryUnconfirmedDelay(appA, 4_200L))
+
+        assertEquals(
+            listOf(SessionAction.ShowDelayScreen(appA)),
+            manager.onForegroundAppChanged(appA, config, 4_200L, true)
+        )
+        assertFalse(manager.shouldRetryUnconfirmedDelay(appA, 6_000L))
+        assertTrue(manager.onForegroundAppChanged(appA, config, 6_000L, true).isEmpty())
+
+        manager.onForegroundAppChanged(otherApp, config, 7_000L, true)
+        assertEquals(
+            listOf(SessionAction.ShowDelayScreen(appA)),
+            manager.onForegroundAppChanged(appA, config, 8_000L, true)
+        )
+    }
+
+    @Test
+    fun confirmedDelayScreenDoesNotRetryBeforeStuckTimeout() {
+        val manager = SessionManager()
+        val config = baseConfig()
+
+        manager.onForegroundAppChanged(appA, config, 1_000L, true)
+        manager.onDelayScreenPresented(appA)
+
+        assertTrue(manager.isDelayScreenActive)
+        assertTrue(manager.isDelayScreenConfirmed)
+        assertFalse(manager.shouldRetryUnconfirmedDelay(appA, 10_000L))
+        assertTrue(manager.onForegroundAppChanged(appA, config, 10_000L, true).isEmpty())
+    }
 }

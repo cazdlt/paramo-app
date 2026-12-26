@@ -11,6 +11,7 @@ class DelayActivity : BasePauseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         delayStartMillis = System.currentTimeMillis()
         super.onCreate(savedInstanceState)
+        AppMonitorService.getInstance()?.onDelayScreenPresented(targetPackageName)
     }
 
     override fun resolveMessage(fallbackConfig: Lazy<MonitorConfig>): String {
