@@ -72,6 +72,7 @@ Fields in `MonitorConfig`:
   - "Stay Mindful" selected -> no session started, avoided open recorded in `StatsDatabase`.
   - Alarm fires -> `AppMonitorService.onSessionExpired()` launches `TimeExpiredActivity`.
 - **In-process communication (`:monitor`)**:
+  - `DelayActivity` confirms presentation in `onCreate` via `AppMonitorService.getInstance()?.onDelayScreenPresented(...)`; unconfirmed launches retry after `1.5 s` (up to `3` attempts) while polling stays at `250 ms`, and confirmed screens use the `60 s` stuck timeout.
   - `DelayActivity` calls `AppMonitorService.getInstance()?.onDelayScreenFinished(...)`.
   - `TimeExpiredActivity` calls `AppMonitorService.getInstance()?.onTimeLimitExtended(...)`.
   - Fallback broadcast: `com.kolibrika.paramo.CLEAR_STUCK_STATE` if `DelayActivity` is destroyed without notifying the service.
